@@ -1,6 +1,3 @@
-# pintar-ti
-APLIKASI PINTAR TI KELOMPOK 4 TI 25 A
-
 # PINTAR-TI
 
 **Peminjaman dan Inventaris Terpadu Alat Praktikum Teknologi Informasi**
