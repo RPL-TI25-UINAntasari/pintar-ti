@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var $ = PTI.$, $$ = PTI.$$, esc = PTI.esc, ic = PTI.ic, badge = PTI.badge;
-var DEF_DARI = '2026-11-01', DEF_SAMPAI = '2026-12-31';
+var DEF_DARI = '2026-11-01', DEF_SAMPAI = (PTI.todayIso() < '2026-12-31' ? PTI.todayIso() : '2026-12-31');
 
 var TL = ['Menunggu Validasi Dosen','Menunggu Persetujuan','Disetujui','Dipinjam','Dikembalikan'];
 var TLMAP = {
@@ -10,6 +10,7 @@ var TLMAP = {
   disetujui:{icons:['check','clock','check','clock','clock'], cur:2},
   dipinjam: {icons:['check','clock','check','check','clock'], cur:3},
   dikembalikan:{icons:['check','check','check','check','check'], cur:4},
+  dibatalkan:{icons:['check','clock','clock','clock','clock'], cur:-1},
   ditolak:  {icons:['check','clock','clock','clock','clock'], cur:-1}
 };
 var ALAT = [
@@ -40,9 +41,9 @@ function baseSubs(over){
 function make(K, cfg){
   var S = {subs: baseSubs(cfg.over), order:['001','002'], flash:null, inv:{q:'',kat:0,stat:0,page:1}, lap:{dari:DEF_DARI,sampai:DEF_SAMPAI,stat:0,kelas:0,page:1},
     notif:[
-      {k:'001',t:'Pengajuan P-2026-25A-001 menunggu persetujuan Anda.',time:'20 Nov 2026 · 08.00',n:true},
-      {k:'002',t:'Pengajuan P-2026-25A-002 telah disetujui.',time:'20 Nov 2026 · 08.30',n:true},
-      {k:'003',t:'Pengajuan P-2026-25A-003 sedang dipinjam.',time:'18 Nov 2026 · 09.00',n:false}]};
+      {k:'001',t:'Pengajuan P-2026-25A-001 menunggu persetujuan Anda.',time:'20 November 2026 · 08.00',n:true},
+      {k:'002',t:'Pengajuan P-2026-25A-002 telah disetujui.',time:'20 November 2026 · 08.30',n:true},
+      {k:'003',t:'Pengajuan P-2026-25A-003 sedang dipinjam.',time:'18 November 2026 · 09.00',n:false}]};
   /* Catatan Pengajuan: baris dengan "sub" dibaca dari data Pengajuan, selebihnya riwayat tetap */
   var CAT = [
     {kelas:'25C',dosen:'Dosen contoh (D-01)',matkul:'Internet of Things',t1:'Rabu, 18 Nov 2026',t2:'Kamis, 19 Nov 2026',status:'ditolak',ajuan:'2026-11-16'},
@@ -60,17 +61,25 @@ function make(K, cfg){
   PTI.on('validated',function(x){
     if (!x.start || keyById(x.id)) return;
     S.subs[x.id] = {id:x.id, pengaju:x.pengaju, kelas:x.kelas, dosen:x.dosen, matkul:x.matkul, pinjam:PTI.fmtDay(x.start), kembali:PTI.fmtDay(x.end), keperluan:x.keperluan,
-      validasi:'Divalidasi oleh '+x.dosen+', '+x.time.replace(' · ',', '), ringkas:x.alat[0][0]+' x '+x.alat[0][1]+(x.alat.length>1 ? ', +'+(x.alat.length-1)+' alat' : ''),
+      validasi:'Divalidasi oleh '+x.dosen+', '+PTI.shortTime(x.time).replace(' · ',', '), ringkas:x.alat[0][0]+' x '+x.alat[0][1]+(x.alat.length>1 ? ', +'+(x.alat.length-1)+' alat' : ''),
       alat:x.alat.map(function(a){ return {n:a[0],q:a[1],a:'Tersedia'}; }), status:'menunggu', alasan:''};
     S.order.unshift(x.id); CAT.push({sub:x.id,ajuan:todayIso()});
     S.notif.unshift({k:x.id,t:'Pengajuan '+x.id+' menunggu persetujuan Anda.',time:x.time,n:true});
   });
   PTI.on('decided',function(x){
-    if (x.by===K) return; var k=keyById(x.id); if (!k) return; var q=S.subs[k];
+    if (x.by===K) return; var k=keyById(x.id); if (!k) return; var q=S.subs[k]; if (x.kelas && q.kelas!==x.kelas) return;
     q.status=x.status; q.alasan=x.alasan||''; q.oleh = x.status==='disetujui' ? x.oleh : '';
     S.notif.unshift({k:k,t:'Pengajuan '+x.id+(x.status==='disetujui'?' disetujui oleh ':' ditolak oleh ')+x.oleh+'.',time:PTI.nowStr(),n:true});
   });
-  PTI.on('lab',function(x){ var k=keyById(x.id); if (k) S.subs[k].status = x.status; });
+  PTI.on('cancelled',function(x){
+    var k=keyById(x.id); if (!k) return; var q=S.subs[k]; if (q.kelas!==x.kelas) return;
+    q.status='dibatalkan';
+    S.notif.unshift({k:k,t:'Pengajuan '+x.id+' dibatalkan oleh pengaju.',time:x.time,n:true});
+  });
+  PTI.on('lab',function(x){
+    var k=keyById(x.id); if (!k) return; if (x.kelas && S.subs[k].kelas!==x.kelas) return; S.subs[k].status = x.status;
+    S.notif.unshift({k:k,t:'Alat untuk Pengajuan '+x.id+(x.status==='dipinjam'?' sudah diambil.':' sudah dikembalikan.'),time:PTI.nowStr(),n:true});
+  });
   var H = function(r){ return '#'+K+'/'+r; };
 
   /* ---------- Beranda ---------- */
@@ -191,7 +200,7 @@ function make(K, cfg){
     return {menu:'laporan', html:
       PTI.pageHead(cfg.label+' / Laporan','Laporan')+
       '<form class="card" id="f-lap" novalidate><div class="filters f-lap">'+PTI.dateHtml('df-dari','Dari tanggal')+PTI.dateHtml('df-sampai','Sampai tanggal')+
-      '<div class="field"><span class="lb">Status</span><div class="dd" id="dd-lstat" data-options=\''+JSON.stringify(["Semua status","Disetujui","Dipinjam","Menunggu Persetujuan","Dikembalikan","Ditolak"])+'\'></div><span class="help"></span></div>'+
+      '<div class="field"><span class="lb">Status</span><div class="dd" id="dd-lstat" data-options=\''+JSON.stringify(["Semua status","Disetujui","Dipinjam","Menunggu Persetujuan","Dikembalikan","Ditolak","Dibatalkan"])+'\'></div><span class="help"></span></div>'+
       '<div class="field"><span class="lb">Kelas</span><div class="dd" id="dd-kelas" data-options=\''+JSON.stringify(kelasOpts())+'\'></div><span class="help"></span></div></div>'+
       '<div class="actions"><button type="submit" class="btn btn-primary" style="width:168px">Terapkan filter</button><button type="button" class="btn btn-out" style="width:128px" id="lap-reset">Atur ulang</button></div></form>'+
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">'+
@@ -205,10 +214,11 @@ function make(K, cfg){
       after:function(root){
         PTI.initDD(root);
         $$('[data-info]',root).forEach(function(b){ b.addEventListener('click',function(){ infoModal(+b.dataset.info); }); });
-        var L = S.lap, dfDari = PTI.dateField('df-dari',L.dari), dfSampai = PTI.dateField('df-sampai',L.sampai);
+        var L = S.lap, dfDari = PTI.dateField('df-dari',L.dari), dfSampai = PTI.dateField('df-sampai',L.sampai), maxD = PTI.todayIso();
+        PTI.limitDate(dfDari,null,maxD); PTI.limitDate(dfSampai,null,maxD);
         PTI.dds['dd-lstat'].set(L.stat); PTI.dds['dd-kelas'].set(L.kelas);
         function render(){
-          var stOpt = ['','disetujui','dipinjam','menunggu','dikembalikan','ditolak'][L.stat], kelas = PTI.dds['dd-kelas'].opts[L.kelas];
+          var stOpt = ['','disetujui','dipinjam','menunggu','dikembalikan','ditolak','dibatalkan'][L.stat], kelas = PTI.dds['dd-kelas'].opts[L.kelas];
           $$('.lap-periode',root).forEach(function(p){p.textContent = PTI.periode(L.dari,L.sampai)});
           var inR = function(d){return d>=L.dari && d<=L.sampai};
           var rows = CAT.map(function(c){
@@ -239,6 +249,8 @@ function make(K, cfg){
           [dfDari,dfSampai].forEach(function(d){ d.box.classList.remove('err'); PTI.setHelp(d.box,''); });
           if(!a){ dfDari.box.classList.add('err'); PTI.setHelp(dfDari.box,'Tanggal wajib diisi'); ok=false; }
           if(!b){ dfSampai.box.classList.add('err'); PTI.setHelp(dfSampai.box,'Tanggal wajib diisi'); ok=false; }
+          if(ok && b>maxD){ dfSampai.box.classList.add('err'); PTI.setHelp(dfSampai.box,'Laporan hanya untuk tanggal yang sudah terjadi'); ok=false; }
+          else if(ok && a>maxD){ dfDari.box.classList.add('err'); PTI.setHelp(dfDari.box,'Laporan hanya untuk tanggal yang sudah terjadi'); ok=false; }
           if(ok && a>b){ dfSampai.box.classList.add('err'); PTI.setHelp(dfSampai.box,'Tanggal akhir tidak boleh sebelum tanggal awal'); ok=false; }
           if(!ok) return;
           L.dari=a; L.sampai=b; L.stat=PTI.dds['dd-lstat'].i; L.kelas=PTI.dds['dd-kelas'].i; L.page=1; render();

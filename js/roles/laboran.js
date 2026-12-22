@@ -31,14 +31,14 @@ var S = {
 };
 var ORDER = ['001','002','003','004','005','006','010'];
 var NOTIF = [
-  {k:'001',t:'Pengajuan P-2026-25A-001 menunggu persetujuan. Jendela 12 jam terbuka.',time:'27 Nov 2026 · 08.00',n:true},
-  {k:'002',t:'Pengajuan P-2026-25A-002 disetujui dan siap diambil.',time:'26 Nov 2026 · 15.00',n:true},
-  {k:'003',t:'Pengajuan P-2026-25A-003 terlambat 1 hari dan belum kembali.',time:'27 Nov 2026 · 07.00',n:true},
-  {k:'005',t:'Pengajuan P-2026-25B-005 disetujui dan siap diambil.',time:'26 Nov 2026 · 11.00',n:true},
-  {k:'006',t:'Pengajuan P-2026-26A-006 sedang dipinjam.',time:'26 Nov 2026 · 09.00',n:true}
+  {k:'001',t:'Pengajuan P-2026-25A-001 menunggu persetujuan. Jendela 12 jam terbuka.',time:'27 November 2026 · 08.00',n:true},
+  {k:'002',t:'Pengajuan P-2026-25A-002 disetujui dan siap diambil.',time:'26 November 2026 · 15.00',n:true},
+  {k:'003',t:'Pengajuan P-2026-25A-003 terlambat 1 hari dan belum kembali.',time:'27 November 2026 · 07.00',n:true},
+  {k:'005',t:'Pengajuan P-2026-25B-005 disetujui dan siap diambil.',time:'26 November 2026 · 11.00',n:true},
+  {k:'006',t:'Pengajuan P-2026-26A-006 sedang dipinjam.',time:'26 November 2026 · 09.00',n:true}
 ];
 var DEF_DARI='2026-11-01', DEF_SAMPAI='2026-12-31';
-var INV={q:'',kat:0,stat:0}, LAP={dari:DEF_DARI,sampai:DEF_SAMPAI,stat:0}, RNG={dari:DEF_DARI,sampai:DEF_SAMPAI};
+var INV={q:'',kat:0,stat:0}, LAP={dari:DEF_DARI,sampai:(PTI.todayIso()<DEF_SAMPAI?PTI.todayIso():DEF_SAMPAI),stat:0}, RNG={dari:DEF_DARI,sampai:DEF_SAMPAI};
 var FLASH=null;
 
 function by(st){ return ORDER.filter(function(k){return S[k].status===st}); }
@@ -68,12 +68,17 @@ function keyById(id){ return ORDER.filter(function(k){return S[k].id===id})[0]; 
 PTI.on('validated',function(x){
   if (!x.start || keyById(x.id)) return;
   S[x.id] = {id:x.id,pengaju:x.pengaju,kelas:x.kelas,dosen:x.dosen,matkul:x.matkul,per:PTI.perText(x.start,x.end),start:x.start,end:x.end,
-    alat:x.alat,status:'menunggu',oleh:'',validasi:'Divalidasi oleh '+x.dosen,keperluan:x.keperluan,alasan:''};
+    alat:x.alat,ajuan:PTI.todayIso(),status:'menunggu',oleh:'',validasi:'Divalidasi oleh '+x.dosen,keperluan:x.keperluan,alasan:''};
   ORDER.push(x.id);
   NOTIF.unshift({k:x.id,t:'Pengajuan '+x.id+' menunggu persetujuan. Jendela 12 jam terbuka.',time:x.time,n:true});
 });
+PTI.on('cancelled',function(x){
+  var k=keyById(x.id); if (!k) return; var q=S[k]; if (q.kelas!==x.kelas) return;
+  q.status='dibatalkan'; q.oleh='';
+  NOTIF.unshift({k:k,t:'Pengajuan '+x.id+' dibatalkan oleh pengaju.',time:x.time,n:true});
+});
 PTI.on('decided',function(x){
-  if (x.by==='laboran') return; var k=keyById(x.id); if (!k) return; var q=S[k];
+  if (x.by==='laboran') return; var k=keyById(x.id); if (!k) return; var q=S[k]; if (x.kelas && q.kelas!==x.kelas) return;
   q.status=x.status; q.oleh = x.status==='disetujui' ? x.oleh : ''; q.alasan=x.alasan||'';
   NOTIF.unshift({k:k,t:'Pengajuan '+x.id+(x.status==='disetujui'?' disetujui dan siap diambil.':' ditolak.'),time:PTI.nowStr(),n:true});
 });
@@ -113,6 +118,8 @@ function dashboard(tab){
         var x=a.inp.value,y=b.inp.value,ok=true;
         if(!x){a.box.classList.add('err');PTI.setHelp(a.box,'Tanggal wajib diisi');ok=false}
         if(!y){b.box.classList.add('err');PTI.setHelp(b.box,'Tanggal wajib diisi');ok=false}
+        if(ok&&y>maxD){b.box.classList.add('err');PTI.setHelp(b.box,'Laporan hanya untuk tanggal yang sudah terjadi');ok=false}
+        else if(ok&&x>maxD){a.box.classList.add('err');PTI.setHelp(a.box,'Laporan hanya untuk tanggal yang sudah terjadi');ok=false}
         if(ok&&x>y){b.box.classList.add('err');PTI.setHelp(b.box,'Tanggal akhir tidak boleh sebelum tanggal awal');ok=false}
         if(!ok) return; RNG.dari=x; RNG.sampai=y; render();
       });
@@ -177,7 +184,7 @@ function ambil(id){
         $$('.ck',root).forEach(function(c){c.addEventListener('change',cnt)}); cnt(); bindFoto(root,st);
         $('#save',root).addEventListener('click',function(){
           if(!st.foto){ st.error(); return; }
-          var s=S[cur]; s.status='dipinjam'; s.oleh=s.oleh||'Laboran contoh, Laboran'; PTI.emit('lab',{id:s.id,status:'dipinjam'}); s.catatanAwal=$('#cat',root).value.trim();
+          var s=S[cur]; s.status='dipinjam'; s.oleh=s.oleh||'Laboran contoh, Laboran'; PTI.emit('lab',{id:s.id,kelas:s.kelas,status:'dipinjam'}); s.catatanAwal=$('#cat',root).value.trim();
           $('#frm',root).innerHTML='<div class="alert" style="background:var(--st-setuju-bg);color:var(--st-setuju-tx)">'+ic('check')+'<div><span class="t">Pengambilan tercatat</span><span class="m">'+esc(s.id)+' kini berstatus Dipinjam dan stok alat berkurang.</span></div></div>'+
             '<a class="btn btn-primary" style="width:100%" href="'+H('dashboard/peminjaman')+'">Kembali ke Dashboard</a>';
           $('#sum',root).innerHTML=summary(cur,'kembali').replace('Hanya Dipinjam','Pengajuan');
@@ -217,7 +224,7 @@ function kembali(id){
           $('#kerr',root).style.display = okSum?'none':'block';
           if(!st.foto) st.error();
           if(!okSum || !st.foto) return;
-          var s=S[cur]; s.status='dikembalikan'; PTI.emit('lab',{id:s.id,status:'dikembalikan'}); var rusak=0;
+          var s=S[cur]; s.status='dikembalikan'; PTI.emit('lab',{id:s.id,kelas:s.kelas,status:'dikembalikan'}); var rusak=0;
           kond.forEach(function(x,i){ rusak+=x.rusak; var a=ALAT.filter(function(z){return z.nama===s.alat[i][0]})[0]; if(a) a.rusak+=x.rusak; });
           $('#frm',root).innerHTML='<div class="alert" style="background:var(--st-setuju-bg);color:var(--st-setuju-tx)">'+ic('check')+'<div><span class="t">Pengembalian tercatat</span><span class="m">'+esc(s.id)+' berstatus Dikembalikan'+(rusak?' · '+rusak+' unit rusak dicatat':'')+'.</span></div></div>'+
             '<a class="btn btn-primary" style="width:100%" href="'+H('dashboard/pengembalian')+'">Kembali ke Dashboard</a>';
@@ -327,11 +334,12 @@ function laporan(){
     '<p class="cap sec" id="lp-info"></p><h2 class="h2">Daftar keterlambatan</h2><div id="lp-late"></div>',
     after:function(root){
       PTI.initDD(root); var dd=PTI.dds['dd-lps']; dd.set(LAP.stat);
-      var a=PTI.dateField('lp-dari',LAP.dari), b=PTI.dateField('lp-sampai',LAP.sampai), cur=[];
+      var a=PTI.dateField('lp-dari',LAP.dari), b=PTI.dateField('lp-sampai',LAP.sampai), cur=[], maxD=PTI.todayIso();
+      PTI.limitDate(a,null,maxD); PTI.limitDate(b,null,maxD);
       var MAP=[null,'menunggu','disetujui','dipinjam','dikembalikan','ditolak','dibatalkan'];
       function render(){
         var f=MAP[LAP.stat];
-        cur=ORDER.filter(function(k){return S[k].start>=LAP.dari&&S[k].start<=LAP.sampai&&(!f||S[k].status===f)});
+        cur=ORDER.filter(function(k){return (S[k].ajuan||S[k].start)>=LAP.dari&&(S[k].ajuan||S[k].start)<=LAP.sampai&&(!f||S[k].status===f)});
         var pinj=cur.filter(function(k){return S[k].status==='dipinjam'}), tel=cur.filter(function(k){return S[k].telat});
         $('#lp-sum',root).innerHTML=[['Jumlah Pengajuan',cur.length,'Seluruh data contoh'],['Dipinjam',pinj.length,'Pengajuan aktif, bukan jumlah unit'],['Keterlambatan',tel.length,'Pengajuan melewati jatuh tempo']].map(function(c){
           return '<div class="card" style="gap:8px"><p class="strong">'+c[0]+'</p><p class="h1">'+c[1]+'</p><p class="cap sec">'+c[2]+'</p></div>'; }).join('');

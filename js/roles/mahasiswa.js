@@ -3,7 +3,7 @@
 'use strict';
 var $ = PTI.$, $$ = PTI.$$, esc = PTI.esc, ic = PTI.ic, badge = PTI.badge;
 var H = function(r){return '#mahasiswa/'+r};
-var TODAY = '2026-11-30';
+var TODAY = '2026-11-30';   // tanggal acuan data contoh (status terlambat); validasi kalender memakai tanggal asli
 var LOK = 'Lab Teknologi Kota Cerdas';
 var KAT = [
   {id:'ARD-001',nama:'Arduino Uno R3',kat:'Mikrokontroler',total:30,ada:24,foto:'assets/alat.png'},
@@ -31,16 +31,16 @@ function seed(k){
     '009':m('009',[['Kabel jumper',2]],'dibatalkan','2026-11-23','2026-11-25',{catatan:'Dibatalkan oleh pengaju'})
   };
   return {subs:subs,order:['001','002','003','007','008','009'],next:10,notif:[
-    {k:'002',t:'Pengajuan disetujui',m:'P-2026-25A-002 · Disetujui oleh Kajur contoh.',time:'Baru · 30 November 2026',n:true},
-    {k:'001',t:'Pengajuan belum disetujui, hubungi Laboran',m:'P-2026-25A-001 · Pengajuan Anda belum disetujui. Hubungi Laboran untuk persetujuan cadangan.',time:'Baru · 30 November 2026',n:true},
-    {k:'003',t:'Jatuh tempo pengembalian besok',m:'P-2026-25A-003 · Kembalikan alat pada 2 Desember 2026.',time:'Baru · 1 Desember 2026',n:true}]};
+    {k:'002',t:'Pengajuan disetujui',m:'P-2026-25A-002 · Disetujui oleh Kajur contoh.',time:'30 November 2026 · 10.15',n:true},
+    {k:'001',t:'Pengajuan belum disetujui, hubungi Laboran',m:'P-2026-25A-001 · Pengajuan Anda belum disetujui. Hubungi Laboran untuk persetujuan cadangan.',time:'30 November 2026 · 08.00',n:true},
+    {k:'003',t:'Jatuh tempo pengembalian besok',m:'P-2026-25A-003 · Kembalikan alat pada 2 Desember 2026.',time:'1 Desember 2026 · 09.00',n:true}]};
 }
 function me(){ return PTI.user || {kelas:'25A',name:'Ketua Kelas 25A (contoh)',email:'kelas25a@mhs.uin-antasari.ac.id'}; }
 function db(){ var k=me().kelas||'25A'; return DB[k] || (DB[k]=seed(k)); }
 function active(){ var d=db(); return d.order.filter(function(k){return ['menunggu_validasi','menunggu','disetujui','dipinjam'].indexOf(d.subs[k].status)>-1}); }
 function done(){ var d=db(); return d.order.filter(function(k){return ['dikembalikan','ditolak','dibatalkan'].indexOf(d.subs[k].status)>-1}); }
 function findSub(id){ for (var k in DB){ var d=DB[k]; for (var s in d.subs){ if (d.subs[s].id===id) return {d:d,key:s,s:d.subs[s]}; } } return null; }
-function pushN(f,t,m){ f.d.notif.unshift({k:f.key,t:t,m:m,time:'Baru · '+PTI.nowStr(),n:true}); }
+function pushN(f,t,m){ f.d.notif.unshift({k:f.key,t:t,m:m,time:PTI.nowStr(),n:true}); }
 PTI.on('validated',function(x){ var f=findSub(x.id); if(!f||f.s.status!=='menunggu_validasi') return; f.s.status='menunggu'; pushN(f,'Pengajuan divalidasi dosen',x.id+' · Divalidasi oleh '+x.dosen+'. Menunggu persetujuan Kajur atau Sekjur.'); });
 PTI.on('rejected-dosen',function(x){ var f=findSub(x.id); if(!f||f.s.status!=='menunggu_validasi') return; f.s.status='ditolak'; f.s.alasan=x.alasan||''; f.s.catatan=x.alasan||''; pushN(f,'Pengajuan ditolak dosen',x.id+' · '+(x.alasan||'Pengajuan ditandai tidak valid.')); });
 PTI.on('decided',function(x){ var f=findSub(x.id); if(!f) return; f.s.status=x.status; f.s.alasan=x.alasan||''; if(x.status==='ditolak') f.s.catatan=x.alasan||'';
@@ -121,7 +121,9 @@ function form(pre){
     after:function(root){
       PTI.initDD(root);
       var dosen=PTI.dds['dd-dosen'], mk=PTI.dds['dd-mk'];
-      var dDari=PTI.dateField('df-dari',''), dSampai=PTI.dateField('df-sampai','');
+      var dDari=PTI.dateField('df-dari',''), dSampai=PTI.dateField('df-sampai',''), real=PTI.todayIso();
+      PTI.limitDate(dDari,real); PTI.limitDate(dSampai,PTI.nextDay(real));
+      dDari.inp.addEventListener('input',function(){ dSampai.inp.min = dDari.inp.value && dDari.inp.value>=real ? PTI.nextDay(dDari.inp.value) : PTI.nextDay(real); });
       var HELP = {dari:'Pengambilan hanya Senin sampai Jumat', sampai:'Setelah tanggal pinjam · Senin sampai Jumat'};
       [['dari',dDari],['sampai',dSampai]].forEach(function(p){ var h=p[1].box.parentNode.querySelector('.help'); h.textContent=HELP[p[0]];
         p[1].inp.addEventListener('input',function(){ h.textContent=HELP[p[0]]; h.classList.remove('err'); }); });
@@ -157,7 +159,7 @@ function form(pre){
         drawRows();
         var a=dDari.inp.value, b=dSampai.inp.value, hd=dDari.box.parentNode.querySelector('.help'), hs=dSampai.box.parentNode.querySelector('.help');
         function dErr(d,h,msg){ d.box.classList.add('err'); setHelp(h,msg); ok=false; }
-        if(!a) dErr(dDari,hd,'Tanggal pinjam wajib diisi'); else if(a<TODAY) dErr(dDari,hd,'Tanggal pinjam tidak boleh sebelum hari ini'); else if(!weekday(a)) dErr(dDari,hd,'Pengambilan hanya Senin sampai Jumat');
+        if(!a) dErr(dDari,hd,'Tanggal pinjam wajib diisi'); else if(a<real) dErr(dDari,hd,'Tanggal pinjam tidak boleh sebelum hari ini'); else if(!weekday(a)) dErr(dDari,hd,'Pengambilan hanya Senin sampai Jumat');
         if(!b) dErr(dSampai,hs,'Tanggal kembali wajib diisi'); else if(a && b<=a) dErr(dSampai,hs,'Tanggal kembali harus setelah tanggal pinjam'); else if(!weekday(b)) dErr(dSampai,hs,'Pengembalian hanya Senin sampai Jumat');
         var perlu=$('#perlu',root).value.trim();
         if(!perlu){ $('#c-perlu',root).classList.add('err'); setHelp($('#h-perlu',root),'Keperluan wajib diisi'); ok=false; }
@@ -177,6 +179,7 @@ function confirmKirim(p){
     var d=db(), key=('00'+d.next).slice(-3); d.next++;
     d.subs[key]={id:'P-2026-'+me().kelas+'-'+key,alat:p.alat,start:p.start,end:p.end,dosen:p.dosen,matkul:p.matkul,keperluan:p.keperluan,status:'menunggu_validasi',alasan:'',catatan:''};
     d.order.unshift(key);
+    d.notif.unshift({k:key,t:'Pengajuan terkirim',m:d.subs[key].id+' · Diteruskan ke dosen pengampu untuk divalidasi.',time:PTI.nowStr(),n:true}); PTI.setBell(unread());
     PTI.emit('submitted',{id:d.subs[key].id,key:key,pengaju:me().name,kelas:me().kelas,email:me().email,dosen:p.dosen,matkul:p.matkul,start:p.start,end:p.end,alat:p.alat,keperluan:p.keperluan,time:PTI.nowStr()});
     PTI.closeAll(); PTI.go(H('terkirim/'+key));
   });
@@ -223,7 +226,9 @@ function detail(key){
       var b=$('#batal',root); if(!b) return;
       b.addEventListener('click',function(){
         var box=PTI.modal('<h3 class="h3">Batalkan Pengajuan?</h3><p>'+esc(s.id)+' akan berstatus Dibatalkan. Tindakan ini tidak dapat dibatalkan.</p><div class="mact"><button class="btn btn-out" data-close>Tidak</button><button class="btn btn-danger" id="bt-ok">Batalkan Pengajuan</button></div>','modal-sm');
-        $('#bt-ok',box).addEventListener('click',function(){ s.status='dibatalkan'; s.catatan='Dibatalkan oleh pengaju'; FLASH=key; PTI.closeAll(); PTI.go(H('detail/'+key)); });
+        $('#bt-ok',box).addEventListener('click',function(){ s.status='dibatalkan'; s.catatan='Dibatalkan oleh pengaju'; FLASH=key;
+          db().notif.unshift({k:key,t:'Pengajuan dibatalkan',m:s.id+' · Dibatalkan oleh pengaju.',time:PTI.nowStr(),n:true}); PTI.setBell(unread());
+          PTI.emit('cancelled',{id:s.id,kelas:me().kelas,pengaju:me().name,time:PTI.nowStr()}); PTI.closeAll(); PTI.go(H('detail/'+key)); });
       });
     }};
 }
@@ -241,12 +246,12 @@ function notifikasi(){
   var d=db();
   return {menu:'', page:'notifikasi', html:
     '<h1 class="h1">Notifikasi</h1>'+(d.notif.length?d.notif.map(function(n,i){
-      return '<div class="card notif" style="gap:8px">'+(n.n?'<p class="new">Baru</p>':'')+'<p class="strong">'+esc(n.t)+'</p><p>'+esc(n.m)+'</p><p class="cap sec">'+esc(n.time.replace(/^Baru · /,n.n?'Baru · ':''))+(n.n?'':' · Sudah dibaca')+'</p><button class="btn btn-ghost btn-lg" style="width:140px" data-n="'+i+'">Buka detail</button></div>'; }).join(''):PTI.empty('Belum ada notifikasi.')),
+      return '<div class="card notif" style="gap:8px">'+(n.n?'<p class="new">Baru</p>':'')+'<p class="strong">'+esc(n.t)+'</p><p>'+esc(n.m)+'</p><p class="cap sec">'+esc(n.time)+(n.n?'':' · Sudah dibaca')+'</p><button class="btn btn-ghost btn-lg" style="width:140px" data-n="'+i+'">Buka detail</button></div>'; }).join(''):PTI.empty('Belum ada notifikasi.')),
     after:function(root){ $$('[data-n]',root).forEach(function(b){ b.addEventListener('click',function(){ var n=d.notif[+b.dataset.n]; n.n=false; PTI.setBell(unread()); PTI.go(H('detail/'+n.k)); }); }); }};
 }
 
 /* ---------- Profil ---------- */
-function pw(id,label){ return '<div class="field" style="flex:1"><label class="lb" for="'+id+'">'+label+'</label><div class="ctl" id="c-'+id+'"><input id="'+id+'" type="password" autocomplete="new-password"'+(id==='pw0'?' value="'+PTI.auth.sandi+'"':'')+'><button type="button" class="eye" data-eye="'+id+'" aria-label="Lihat atau sembunyikan sandi">'+ic('eye')+'</button></div><span class="help" id="h-'+id+'"></span></div>'; }
+function pw(id,label){ return '<div class="field" style="flex:1"><label class="lb" for="'+id+'">'+label+'</label><div class="ctl" id="c-'+id+'"><input id="'+id+'" type="password" autocomplete="new-password"'+((id==='pw0'&&PTI.auth.awal(PTI.user&&PTI.user.email))?' value="'+PTI.auth.awal(PTI.user.email)+'"':'')+'><button type="button" class="eye" data-eye="'+id+'" aria-label="Lihat atau sembunyikan sandi">'+ic('eye')+'</button></div><span class="help" id="h-'+id+'"></span></div>'; }
 function profil(){
   return {menu:'', page:'profil', html:
     head('Profil','Perbarui data akun ketua kelas. Riwayat Pengajuan tetap tersimpan.')+
@@ -264,13 +269,17 @@ function profil(){
         e.preventDefault(); var ok=true, nama=$('#p-nama',root).value.trim(), a=$('#pw0',root).value, b=$('#pw1',root).value, c=$('#pw2',root).value;
         err('p-nama','','Nama yang tampil di aplikasi.'); err('pw0',''); err('pw1',''); err('pw2','');
         if(!nama){ err('p-nama','Nama wajib diisi'); ok=false; }
-        if(b||c){ if(!a){ err('pw0','Wajib diisi'); ok=false; } if(b.length<8){ err('pw1','Minimal 8 karakter'); ok=false; } if(c!==b){ err('pw2','Konfirmasi tidak sama'); ok=false; } }
+        if(b||c){ var em=PTI.user&&PTI.user.email;
+          if(!a){ err('pw0','Wajib diisi'); ok=false; } else if(!PTI.auth.cek(em,a)){ err('pw0','Kata sandi lama salah'); ok=false; }
+          if(b.length<8){ err('pw1','Minimal 8 karakter'); ok=false; } else if(b===a){ err('pw1','Kata sandi baru harus berbeda dari yang lama'); ok=false; }
+          if(c!==b){ err('pw2','Konfirmasi tidak sama'); ok=false; } }
         if(!ok) return;
         me().name=nama; PTI.auth.save && PTI.auth.save();
         var acc=(PTI.accounts||[]).filter(function(x){return x.e===me().email})[0]; if(acc) acc.n=nama;
         $('.chip .who span:first-child').textContent=nama.replace(/ \(contoh\)$/,'');
-        $('#pw0',root).value=PTI.auth.sandi; $('#pw1',root).value=$('#pw2',root).value='';
-        PTI.notice('Profil disimpan','ok');
+
+        if(b){ PTI.auth.ganti(PTI.user.email,b); $('#pw0',root).value=$('#pw1',root).value=$('#pw2',root).value=''; PTI.notice('Kata sandi berhasil diubah','ok'); }
+        else PTI.notice('Profil disimpan','ok');
       });
     }};
 }

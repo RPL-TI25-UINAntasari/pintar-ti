@@ -18,7 +18,8 @@ var esc = PTI.esc, ic = PTI.ic;
 PTI._bus = {};
 PTI.on = function(e,f){ (PTI._bus[e]=PTI._bus[e]||[]).push(f); };
 PTI.emit = function(e,d){ (PTI._bus[e]||[]).forEach(function(f){ try{ f(d); }catch(x){ if(window.console) console.error(x); } }); };
-PTI.nowStr = function(){ var d=new Date(), p=function(n){return ('0'+n).slice(-2)}; return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+' · '+p(d.getHours())+'.'+p(d.getMinutes()); };
+PTI.nowStr = function(){ var d=new Date(), p=function(n){return ('0'+n).slice(-2)}; return d.getDate()+' '+MONF[d.getMonth()]+' '+d.getFullYear()+' · '+p(d.getHours())+'.'+p(d.getMinutes()); };
+PTI.shortTime = function(t){ MONF.forEach(function(m,i){ t=t.replace(m,MON[i]); }); return t; };
 PTI.dayName = function(iso){ return ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date(iso+'T00:00:00').getDay()]; };
 PTI.fmtDay = function(iso){ return PTI.dayName(iso)+', '+PTI.fmt(iso); };
 PTI.perText = function(a,b){ var x=a.split('-'), y=b.split('-');
@@ -204,6 +205,9 @@ PTI.dateField = function(id,value){
   box.addEventListener('click',function(){ try{ inp.showPicker && inp.showPicker(); }catch(_){} });
   return {box:box,inp:inp,lbl:lbl};
 };
+PTI.todayIso = function(){ var d=new Date(), p=function(n){return ('0'+n).slice(-2)}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+PTI.nextDay = function(iso){ var d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+1); var p=function(n){return ('0'+n).slice(-2)}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+PTI.limitDate = function(f,min,max){ if(min) f.inp.min=min; if(max) f.inp.max=max; return f; };
 PTI.periode = function(a,b){
   var x=a.split('-'), y=b.split('-');
   if (x[0]===y[0] && x[1]===y[1]) return (+x[2]===+y[2] ? (+x[2]) : (+x[2])+'-'+(+y[2]))+' '+MONF[+x[1]-1]+' '+x[0];

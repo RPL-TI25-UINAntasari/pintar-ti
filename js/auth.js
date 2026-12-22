@@ -7,7 +7,10 @@
 (function(){
 'use strict';
 var KEY = 'pintar-ti-session';
-var KATA_SANDI = 'pintarti';
+var KATA_SANDI = 'pintarti';   // sandi awal semua akun
+var PWKEY = 'pintar-ti-sandi';   // localStorage: sandi yang sudah diganti, per email (hanya demo, teks biasa)
+var sandiAkun = (function(){ try { return JSON.parse(localStorage.getItem(PWKEY) || '{}') || {}; } catch(e){ return {}; } })();
+function cur(email){ return sandiAkun[String(email||'').toLowerCase()] || KATA_SANDI; }
 var ROLE_KEY = {Kajur:'kajur', Sekjur:'sekjur', Dosen:'dosen', Laboran:'laboran', Admin:'admin', Mahasiswa:'mahasiswa'};
 var store = {
   get: function(){ try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch(e){ return null; } },
@@ -15,13 +18,16 @@ var store = {
   clear: function(){ try { sessionStorage.removeItem(KEY); } catch(e){} }
 };
 PTI.auth = {
-  sandi: KATA_SANDI,
+  /* Ubah kata sandi (Profil). awal(): sandi awal hanya diisi otomatis untuk penggantian pertama. */
+  cek: function(email, pw){ return pw === cur(email); },
+  awal: function(email){ return cur(email) === KATA_SANDI ? KATA_SANDI : ''; },
+  ganti: function(email, pw){ sandiAkun[String(email||'').toLowerCase()] = pw; try { localStorage.setItem(PWKEY, JSON.stringify(sandiAkun)); } catch(e){} },
   /* Mengembalikan {ok:true, key} atau {ok:false, field:'em'|'pw', msg} */
   login: function(email, password){
     var acc = (PTI.accounts || []).filter(function(a){ return a.e.toLowerCase() === email.toLowerCase(); })[0];
     if (!acc) return {ok:false, field:'em', msg:'Akun tidak ditemukan. Hubungi Admin jurusan.'};
     if (!acc.a) return {ok:false, field:'em', msg:'Akun ini nonaktif. Hubungi Admin jurusan.'};
-    if (password !== KATA_SANDI) return {ok:false, field:'pw', msg:'Sandi salah.'};
+    if (password !== cur(acc.e)) return {ok:false, field:'pw', msg:'Sandi salah.'};
     var key = ROLE_KEY[acc.r];
     if (!key) return {ok:false, field:'em', msg:'Tampilan untuk peran '+acc.r+' belum tersedia.'};
     PTI.user = {key:key, email:acc.e, name:acc.n, kelas:acc.k || ''};

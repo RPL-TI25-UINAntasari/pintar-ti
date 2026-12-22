@@ -27,3 +27,11 @@ Peran Mahasiswa belum dibuat (belum ada desainnya).
 
 ## Alur data antar peran (prototype)
 Pengajuan baru dari Mahasiswa muncul di Dosen (notifikasi + daftar validasi). Setelah Dosen memvalidasi, Pengajuan masuk ke Kajur, Sekjur, dan Laboran. Keputusan Kajur/Sekjur/Laboran dan pencatatan pengambilan/pengembalian diteruskan ke peran lain lewat PTI.emit / PTI.on di js/core.js. Angka lonceng = jumlah notifikasi yang belum dibuka. Data masih di memori browser, jadi hilang saat halaman dimuat ulang.
+
+Ubah kata sandi (menu profil) benar-benar mengganti sandi akun itu selama halaman belum dimuat ulang. Sandi awal semua akun: pintarti.
+
+Sandi yang diganti tersimpan di localStorage browser (kunci pintar-ti-sandi), jadi tetap ada setelah halaman dimuat ulang. Untuk mengembalikan semua akun ke pintarti: buka DevTools > Application > Local Storage, hapus kunci itu (atau jalankan localStorage.removeItem("pintar-ti-sandi")).
+
+Kalender: tanggal peminjaman (form Mahasiswa) hanya bisa hari ini dan ke depan; kalender laporan/riwayat (Kajur, Sekjur, Laboran, Admin) hanya sampai hari ini. Tanggal "hari ini" diambil dari jam komputer.
+
+Notifikasi: waktu ditulis dengan nama bulan lengkap (contoh: 22 Desember 2026 · 14.16) di semua peran. Pembatalan Pengajuan oleh Mahasiswa kini diteruskan sebagai notifikasi ke Dosen, Kajur, Sekjur, dan Laboran. Data antar peran hidup dalam satu tab browser; beda tab tidak saling terhubung.

@@ -127,7 +127,8 @@ function log(){
     '<div class="stack"><div class="thead g-log"><p>Waktu</p><p>Pengguna</p><p>Peran</p><p>Jenis aksi</p><p>Keterangan</p></div><div class="rows" id="lg-rows"></div><div class="pager" id="lg-pager"></div></div>',
     after:function(root){
       PTI.initDD(root); $('#lg-q',root).value=LF.q; PTI.dds['dd-lr'].set(LF.peran); PTI.dds['dd-lj'].set(LF.jenis);
-      var a=PTI.dateField('lg-dari',LF.dari), b=PTI.dateField('lg-sampai',LF.sampai);
+      var a=PTI.dateField('lg-dari',LF.dari), b=PTI.dateField('lg-sampai',LF.sampai), maxD=PTI.todayIso();
+      PTI.limitDate(a,null,maxD); PTI.limitDate(b,null,maxD);
       function render(){
         var q=LF.q.trim().toLowerCase(), pr=ROLES[LF.peran-1], jn=JENIS[LF.jenis];
         var rows=LOG.filter(function(l){return (!q||(l.u+' '+l.m).toLowerCase().indexOf(q)>-1)&&(!LF.peran||l.r===pr)&&(!LF.jenis||l.j===jn)&&(!LF.dari||l.d>=LF.dari)&&(!LF.sampai||l.d<=LF.sampai)});
@@ -138,6 +139,8 @@ function log(){
       function reset(d){ d.lbl.textContent='Pilih tanggal'; d.inp.value=''; d.box.classList.remove('err'); PTI.setHelp(d.box,''); }
       $('#f-log',root).addEventListener('submit',function(e){
         e.preventDefault(); var x=a.inp.value, y=b.inp.value; b.box.classList.remove('err'); PTI.setHelp(b.box,'');
+        if(y&&y>maxD){ b.box.classList.add('err'); PTI.setHelp(b.box,'Log hanya untuk tanggal yang sudah terjadi'); return; }
+        if(x&&x>maxD){ a.box.classList.add('err'); PTI.setHelp(a.box,'Log hanya untuk tanggal yang sudah terjadi'); return; }
         if(x&&y&&x>y){ b.box.classList.add('err'); PTI.setHelp(b.box,'Tanggal akhir tidak boleh sebelum tanggal awal'); return; }
         LF={q:$('#lg-q',root).value,peran:PTI.dds['dd-lr'].i,jenis:PTI.dds['dd-lj'].i,dari:x,sampai:y,page:1}; render();
       });

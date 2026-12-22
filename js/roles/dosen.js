@@ -29,9 +29,9 @@ var R = {
 };
 var CAT_ORDER = ['c1','c2','c3','c4'];
 var DECIDED = [];                       // kunci v* yang sudah diputuskan, terbaru di depan
-var NOTIF = [{k:'v1',t:'Pengajuan baru P-2026-25A-001 menunggu validasi Anda.',time:'20 Nov 2026 · 08.00',n:true},
-             {k:'v2',t:'Pengajuan baru P-2026-25A-002 menunggu validasi Anda.',time:'20 Nov 2026 · 08.30',n:true},
-             {k:'c1',t:'Pengajuan baru P-2026-25A-001 menunggu validasi Anda.',time:'18 Nov 2026 · 09.00 · Sudah dibaca',n:false}];
+var NOTIF = [{k:'v1',t:'Pengajuan baru P-2026-25A-001 menunggu validasi Anda.',time:'20 November 2026 · 08.00',n:true},
+             {k:'v2',t:'Pengajuan baru P-2026-25A-002 menunggu validasi Anda.',time:'20 November 2026 · 08.30',n:true},
+             {k:'c1',t:'Pengajuan baru P-2026-25A-001 menunggu validasi Anda.',time:'18 November 2026 · 09.00',n:false}];
 var FLASH = null;
 
 var KEP = {valid:'✓ Valid',tidak:'× Tidak valid',belum:'− Belum divalidasi'};
@@ -40,10 +40,25 @@ function unreadN(){ return NOTIF.filter(function(n){return n.n}).length; }
 function syncBell(){ PTI.setBell(unreadN()); }
 function wrapB(fn){ return function(){ syncBell(); return fn.apply(null,arguments); }; }
 function readK(k){ NOTIF.forEach(function(n){ if(n.k===k) n.n=false; }); syncBell(); }
+function keyOfId(id,kelas){ var ks=Object.keys(R).filter(function(k){return R[k].id===id && (!kelas || R[k].kelas===kelas)}); return ks.filter(function(k){return k[0]==='v'})[0] || ks[0]; }
+PTI.on('decided',function(x){
+  var k=keyOfId(x.id,x.kelas); if(!k) return;
+  NOTIF.unshift({k:k,t:'Pengajuan '+x.id+(x.status==='disetujui'?' disetujui oleh ':' ditolak oleh ')+x.oleh+'.',time:PTI.nowStr(),n:true});
+});
+PTI.on('lab',function(x){
+  var k=keyOfId(x.id,x.kelas); if(!k) return;
+  NOTIF.unshift({k:k,t:'Alat untuk Pengajuan '+x.id+(x.status==='dipinjam'?' sudah diambil.':' sudah dikembalikan.'),time:PTI.nowStr(),n:true});
+});
+PTI.on('cancelled',function(x){
+  var k=keyOfId(x.id,x.kelas); if(!k) return; var r=R[k];
+  if (r.validasi==='menunggu') r.validasi='belum';
+  r.status='dibatalkan';
+  NOTIF.unshift({k:k,t:'Pengajuan '+x.id+' dibatalkan oleh pengaju.',time:x.time,n:true});
+});
 PTI.on('submitted',function(x){
   var k='v'+x.id; if (R[k]) return;
   R[k]={id:x.id,pengaju:x.pengaju,kelas:x.kelas,email:x.email,matkul:x.matkul,periode:PTI.perText(x.start,x.end),start:x.start,end:x.end,dosenName:x.dosen,
-    alat:x.alat,ringkas:x.alat.map(function(a){return a[0]+' × '+a[1]}).join(' / '),kirim:x.time.replace(' · ',', '),validasi:'menunggu',status:'menunggu_validasi',alasan:'',waktu:'',keperluan:x.keperluan};
+    alat:x.alat,ringkas:x.alat.map(function(a){return a[0]+' × '+a[1]}).join(' / '),kirim:PTI.shortTime(x.time).replace(' · ',', '),validasi:'menunggu',status:'menunggu_validasi',alasan:'',waktu:'',keperluan:x.keperluan};
   NOTIF.unshift({k:k,t:'Pengajuan baru '+x.id+' menunggu validasi Anda.',time:x.time,n:true});
 });
 
@@ -142,7 +157,7 @@ function catatan(){
 /* ---------- Profil ---------- */
 var PROF = {nama:'Dosen contoh (D-01)'};
 function pw(id,label,help){
-  return '<div class="field" style="width:260px"><label class="lb" for="'+id+'">'+label+'</label><div class="ctl" id="c-'+id+'"><input id="'+id+'" type="password" autocomplete="new-password"'+(id==='pw0'?' value="'+PTI.auth.sandi+'"':'')+'><button type="button" class="eye" data-eye="'+id+'" aria-label="Lihat atau sembunyikan sandi">'+ic('eye')+'</button></div><span class="help" id="h-'+id+'">'+(help||'')+'</span></div>';
+  return '<div class="field" style="width:260px"><label class="lb" for="'+id+'">'+label+'</label><div class="ctl" id="c-'+id+'"><input id="'+id+'" type="password" autocomplete="new-password"'+((id==='pw0'&&PTI.auth.awal(PTI.user&&PTI.user.email))?' value="'+PTI.auth.awal(PTI.user.email)+'"':'')+'><button type="button" class="eye" data-eye="'+id+'" aria-label="Lihat atau sembunyikan sandi">'+ic('eye')+'</button></div><span class="help" id="h-'+id+'">'+(help||'')+'</span></div>';
 }
 function profil(){
   return {menu:'', page:'profil', html:
@@ -161,16 +176,16 @@ function profil(){
         e.preventDefault(); var ok=true, nama=$('#p-nama',root).value.trim(), a=$('#pw0',root).value, b=$('#pw1',root).value, c=$('#pw2',root).value;
         err('p-nama','','Nama yang tampil di aplikasi.'); err('pw0',''); err('pw1',''); err('pw2','');
         if(!nama){ err('p-nama','Nama wajib diisi'); ok=false; }
-        if(b||c){
-          if(!a){ err('pw0','Wajib diisi'); ok=false; }
-          if(b.length<8){ err('pw1','Minimal 8 karakter'); ok=false; }
-          if(c!==b){ err('pw2','Konfirmasi tidak sama'); ok=false; }
-        }
+        if(b||c){ var em=PTI.user&&PTI.user.email;
+          if(!a){ err('pw0','Wajib diisi'); ok=false; } else if(!PTI.auth.cek(em,a)){ err('pw0','Kata sandi lama salah'); ok=false; }
+          if(b.length<8){ err('pw1','Minimal 8 karakter'); ok=false; } else if(b===a){ err('pw1','Kata sandi baru harus berbeda dari yang lama'); ok=false; }
+          if(c!==b){ err('pw2','Konfirmasi tidak sama'); ok=false; } }
         if(!ok) return;
         PROF.nama = nama; USER.name = nama; PTI.roles.dosen.user.name = nama;
         $('.chip .who span:first-child').textContent = nama;
-        $('#pw0',root).value=PTI.auth.sandi; $('#pw1',root).value=$('#pw2',root).value='';
-        PTI.notice('Profil disimpan','ok');
+
+        if(b){ PTI.auth.ganti(PTI.user.email,b); $('#pw0',root).value=$('#pw1',root).value=$('#pw2',root).value=''; PTI.notice('Kata sandi berhasil diubah','ok'); }
+        else PTI.notice('Profil disimpan','ok');
       });
     }};
 }
