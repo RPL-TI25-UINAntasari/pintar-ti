@@ -39,6 +39,8 @@ section.s{padding:56px 0}
 .card:hover{box-shadow:var(--sh)}.card p{color:var(--tx2)}
 .no{width:40px;height:40px;border-radius:12px;background:var(--pri);color:#2b2118;display:grid;place-items:center;font:600 18px Poppins,sans-serif}
 .alt{background:var(--card);border-block:1px solid var(--bd)}.alt .card{background:var(--page)}
+/* video */
+.vid{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000;border:1px solid var(--bd);border-radius:16px}
 /* faq */
 .faq{max-width:760px}
 details{border-bottom:1px solid var(--bd)}
