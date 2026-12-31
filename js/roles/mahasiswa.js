@@ -3,12 +3,12 @@
 'use strict';
 var $ = PTI.$, $$ = PTI.$$, esc = PTI.esc, ic = PTI.ic, badge = PTI.badge;
 var H = function(r){return '#mahasiswa/'+r};
-var TODAY = '2026-11-30';   // tanggal acuan data contoh (status terlambat); validasi kalender memakai tanggal asli
+var TODAY = '2026-11-27';   // tanggal acuan data contoh (status terlambat); validasi kalender memakai tanggal asli
 var LOK = 'Lab Teknologi Kota Cerdas';
 var KAT = [
-  {id:'ARD-001',nama:'Arduino Uno R3',kat:'Mikrokontroler',total:30,ada:24,foto:'assets/alat.png'},
-  {id:'BRD-001',nama:'Breadboard 830 titik',kat:'Aksesori',total:10,ada:1,foto:'assets/breadboard.png'},
-  {id:'JMP-001',nama:'Kabel jumper',kat:'Aksesori',total:50,ada:40,foto:'assets/kabel-jumper.png'}
+  {id:'ARD-001',nama:'Arduino Uno R3',kat:'Mikrokontroler',total:30,ada:28,foto:'assets/alat.png'},
+  {id:'BRD-001',nama:'Breadboard 830 titik',kat:'Aksesori',total:40,ada:39,foto:'assets/breadboard.png'},
+  {id:'JMP-001',nama:'Kabel jumper',kat:'Aksesori',total:50,ada:46,foto:'assets/kabel-jumper.png'}
 ];
 var DOSEN = ['Dosen contoh (D-01)','Dosen contoh (D-02)'];
 var MK = ['Mikrokontroler','Internet of Things'];
@@ -20,26 +20,51 @@ function per(a,b){ var x=a.split('-'), y=b.split('-');
 function weekday(iso){ var d=new Date(iso+'T00:00:00').getDay(); return d>=1 && d<=5; }
 function alatText(s){ return s.alat.map(function(a){return a[0]+' × '+a[1]}).join(' · '); }
 function seed(k){
-  if (k!=='25A') return {subs:{},order:[],next:1,notif:[]};
-  var m = function(id,alat,st,s,e,extra){ var o={id:'P-2026-25A-'+id,alat:alat,start:s,end:e,dosen:'Dosen contoh (D-01)',matkul:'Mikrokontroler',keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 25A',status:st,alasan:'',catatan:''}; for (var f in extra) o[f]=extra[f]; return o; };
-  var subs = {
-    '001':m('001',[['Arduino Uno R3',2]],'menunggu_validasi','2026-11-30','2026-12-02'),
-    '002':m('002',[['Arduino Uno R3',1]],'disetujui','2026-11-30','2026-12-02'),
-    '003':m('003',[['Kabel jumper',2]],'dipinjam','2026-11-30','2026-12-02'),
-    '007':m('007',[['Arduino Uno R3',1]],'dikembalikan','2026-11-23','2026-11-25',{catatan:'Kondisi baik'}),
-    '008':m('008',[['Breadboard 830 titik',1]],'ditolak','2026-11-23','2026-11-25',{alasan:'Praktikum tidak terjadwal. Pilih jadwal lain.',catatan:'Praktikum tidak terjadwal. Pilih jadwal lain.'}),
-    '009':m('009',[['Kabel jumper',2]],'dibatalkan','2026-11-23','2026-11-25',{catatan:'Dibatalkan oleh pengaju'})
-  };
-  return {subs:subs,order:['001','002','003','007','008','009'],next:10,notif:[
-    {k:'002',t:'Pengajuan disetujui',m:'P-2026-25A-002 · Disetujui oleh Kajur contoh.',time:'30 November 2026 · 10.15',n:true},
-    {k:'001',t:'Pengajuan belum disetujui, hubungi Laboran',m:'P-2026-25A-001 · Pengajuan Anda belum disetujui. Hubungi Laboran untuk persetujuan cadangan.',time:'30 November 2026 · 08.00',n:true},
-    {k:'003',t:'Jatuh tempo pengembalian besok',m:'P-2026-25A-003 · Kembalikan alat pada 2 Desember 2026.',time:'1 Desember 2026 · 09.00',n:true}]};
+  var D1='Dosen contoh (D-01)', D2='Dosen contoh (D-02)', MKM='Mikrokontroler', MKI='Internet of Things';
+  var m = function(id,alat,st,s,e,dosen,matkul,extra){ var o={id:'P-2026-'+k+'-'+id,alat:alat,start:s,end:e,dosen:dosen,matkul:matkul,keperluan:'Praktikum '+matkul+' sesuai jadwal kelas '+k,status:st,alasan:'',catatan:''}; for (var f in extra) o[f]=extra[f]; return o; };
+  var subs = {}, order = [], notif = [];
+  if (k==='25A'){
+    subs = {
+      '001':m('001',[['Arduino Uno R3',2]],'menunggu','2026-11-30','2026-12-02',D1,MKM),
+      '002':m('002',[['Arduino Uno R3',1]],'disetujui','2026-12-03','2026-12-04',D1,MKM),
+      '007':m('007',[['Arduino Uno R3',1]],'dikembalikan','2026-11-23','2026-11-25',D1,MKM,{catatan:'Kondisi baik'}),
+      '008':m('008',[['Breadboard 830 titik',1]],'ditolak','2026-11-23','2026-11-25',D1,MKM,{alasan:'Praktikum tidak terjadwal. Pilih jadwal lain.',catatan:'Praktikum tidak terjadwal. Pilih jadwal lain.'}),
+      '009':m('009',[['Kabel jumper',2]],'dibatalkan','2026-11-23','2026-11-25',D1,MKM,{catatan:'Dibatalkan oleh pengaju'})
+    };
+    order = ['001','002','007','008','009'];
+    notif = [
+      {k:'002',t:'Pengajuan disetujui',m:'P-2026-25A-002 · Disetujui oleh Kajur contoh.',time:'27 November 2026 · 10.15',n:true},
+      {k:'001',t:'Pengajuan belum disetujui, hubungi Laboran',m:'P-2026-25A-001 · Pengajuan Anda belum disetujui. Hubungi Laboran untuk persetujuan cadangan.',time:'27 November 2026 · 08.30',n:true},
+      {k:'007',t:'Alat sudah dikembalikan',m:'P-2026-25A-007 · Pengembalian alat tercatat oleh Laboran.',time:'25 November 2026 · 15.00',n:false}];
+  } else if (k==='25B'){
+    subs = {
+      '005':m('005',[['Breadboard 830 titik',2]],'disetujui','2026-12-07','2026-12-09',D2,MKI),
+      '011':m('011',[['Kabel jumper',10]],'menunggu_validasi','2026-12-08','2026-12-10',D2,MKI)
+    };
+    order = ['011','005'];
+  } else if (k==='25C'){
+    subs = {
+      '003':m('003',[['Kabel jumper',2]],'dipinjam','2026-11-25','2026-11-26',D1,MKI),
+      '004':m('004',[['Kabel jumper',5]],'ditolak','2026-11-18','2026-11-19',D1,MKI,{alasan:'Tanggal penggunaan belum sesuai jadwal praktikum.',catatan:'Tanggal penggunaan belum sesuai jadwal praktikum.'})
+    };
+    order = ['003','004'];
+  } else if (k==='26A'){
+    subs = {
+      '006':m('006',[['Kabel jumper',2]],'dipinjam','2026-11-26','2026-11-27',D1,MKI),
+      '010':m('010',[['Breadboard 830 titik',3]],'dibatalkan','2026-11-20','2026-11-23',D1,MKM,{catatan:'Dibatalkan oleh pengaju'})
+    };
+    order = ['006','010'];
+  } else if (k==='24A'){
+    subs = { '012':m('012',[['Arduino Uno R3',4],['Breadboard 830 titik',4]],'menunggu_validasi','2026-12-09','2026-12-11',D1,MKM) };
+    order = ['012'];
+  }
+  return {subs:subs,order:order,notif:notif};
 }
 function me(){ return PTI.user || {kelas:'25A',name:'Ketua Kelas 25A (contoh)',email:'kelas25a@mhs.uin-antasari.ac.id'}; }
 function db(){ var k=me().kelas||'25A'; return DB[k] || (DB[k]=seed(k)); }
 function active(){ var d=db(); return d.order.filter(function(k){return ['menunggu_validasi','menunggu','disetujui','dipinjam'].indexOf(d.subs[k].status)>-1}); }
 function done(){ var d=db(); return d.order.filter(function(k){return ['dikembalikan','ditolak','dibatalkan'].indexOf(d.subs[k].status)>-1}); }
-function findSub(id){ for (var k in DB){ var d=DB[k]; for (var s in d.subs){ if (d.subs[s].id===id) return {d:d,key:s,s:d.subs[s]}; } } return null; }
+function findSub(id){ ['24A','25A','25B','25C','26A'].forEach(function(c){ if(!DB[c]) DB[c]=seed(c); }); for (var k in DB){ var d=DB[k]; for (var s in d.subs){ if (d.subs[s].id===id) return {d:d,key:s,s:d.subs[s]}; } } return null; }
 function pushN(f,t,m){ f.d.notif.unshift({k:f.key,t:t,m:m,time:PTI.nowStr(),n:true}); }
 PTI.on('validated',function(x){ var f=findSub(x.id); if(!f||f.s.status!=='menunggu_validasi') return; f.s.status='menunggu'; pushN(f,'Pengajuan divalidasi dosen',x.id+' · Divalidasi oleh '+x.dosen+'. Menunggu persetujuan Kajur atau Sekjur.'); });
 PTI.on('rejected-dosen',function(x){ var f=findSub(x.id); if(!f||f.s.status!=='menunggu_validasi') return; f.s.status='ditolak'; f.s.alasan=x.alasan||''; f.s.catatan=x.alasan||''; pushN(f,'Pengajuan ditolak dosen',x.id+' · '+(x.alasan||'Pengajuan ditandai tidak valid.')); });
@@ -176,7 +201,7 @@ function confirmKirim(p){
     '<p class="strong">'+esc(me().name)+' · '+kelasLabel()+'</p><p class="sec">'+esc(me().email)+'</p><p>Dosen pengampu: '+esc(p.dosen)+'</p>'+alatList(p.alat)+'<p>'+esc(per(p.start,p.end))+'</p><p>Keperluan: '+esc(p.keperluan)+'</p>'+
     '<p class="sec">Pengajuan diteruskan ke dosen pengampu untuk divalidasi.</p><div class="mact"><button class="btn btn-out" data-close>Periksa lagi</button><button class="btn btn-primary" id="kirim-ok">Kirim Pengajuan</button></div>','modal-sm');
   $('#kirim-ok',box).addEventListener('click',function(){
-    var d=db(), key=('00'+d.next).slice(-3); d.next++;
+    var d=db(), key=('00'+PTI.seq).slice(-3); PTI.seq++;
     d.subs[key]={id:'P-2026-'+me().kelas+'-'+key,alat:p.alat,start:p.start,end:p.end,dosen:p.dosen,matkul:p.matkul,keperluan:p.keperluan,status:'menunggu_validasi',alasan:'',catatan:''};
     d.order.unshift(key);
     d.notif.unshift({k:key,t:'Pengajuan terkirim',m:d.subs[key].id+' · Diteruskan ke dosen pengampu untuk divalidasi.',time:PTI.nowStr(),n:true}); PTI.setBell(unread());

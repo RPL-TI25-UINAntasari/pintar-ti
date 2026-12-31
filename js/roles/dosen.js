@@ -3,63 +3,72 @@
 'use strict';
 var $ = PTI.$, $$ = PTI.$$, esc = PTI.esc, ic = PTI.ic, badge = PTI.badge;
 var USER = {ini:'DC', name:'Dosen contoh (D-01)', role:'Dosen'};
-var SUB = 'Dosen contoh (D-01) · Lab Teknologi Kota Cerdas';
+var EMAILS = {'dosen.d01.contoh@uin-antasari.ac.id':'Dosen contoh (D-01)','dosen.d02.contoh@uin-antasari.ac.id':'Dosen contoh (D-02)'};
+var PROFS = {};   // nama tampilan per dosen (hasil ubah di Profil)
+/* who() = identitas tetap dosen yang sedang login; dipakai untuk memisahkan kotak masuk D-01 dan D-02 */
+function who(){ return EMAILS[((PTI.user && PTI.user.email) || '').toLowerCase()] || 'Dosen contoh (D-01)'; }
+function dispName(){ return PROFS[who()] || who(); }
+function userFn(){ return {ini:'DC', name:dispName(), role:'Dosen'}; }
+function sub(){ return dispName()+' · Lab Teknologi Kota Cerdas'; }
+function mine(k){ return (R[k].dosenName || 'Dosen contoh (D-01)') === who(); }
 var H = function(r){return '#dosen/'+r};
 
 // validasi: menunggu | valid | tidak | belum
+var D1x='Dosen contoh (D-01)', D2x='Dosen contoh (D-02)';
+function mkR(id,kelas,matkul,periode,start,end,alat,kirim,validasi,status,waktu,extra){
+  var nm='Ketua Kelas '+kelas+' (contoh)';
+  var o={id:'P-2026-'+kelas+'-'+id,pengaju:nm,kelas:kelas,email:'kelas'+kelas.toLowerCase()+'@mhs.uin-antasari.ac.id',matkul:matkul,periode:periode,start:start,end:end,
+    alat:alat,ringkas:alat.map(function(a){return a[0]+' × '+a[1]}).join(' / '),kirim:kirim,validasi:validasi,status:status,alasan:'',waktu:waktu,
+    keperluan:'Praktikum '+matkul+' sesuai jadwal kelas '+kelas+'.',dosenName:D1x};
+  for (var f in extra) o[f]=extra[f]; return o;
+}
 var R = {
-  v1:{id:'P-2026-25A-001',pengaju:'Ketua Kelas 25B (contoh)',kelas:'25B',email:'kelas25b@mhs.uin-antasari.ac.id',matkul:'Internet of Things',periode:'23–25 Nov 2026',
-      alat:[['Kabel jumper',10]],ringkas:'Kabel jumper × 10',kirim:'20 Nov 2026, 08.00',validasi:'menunggu',status:'menunggu_validasi',alasan:'',waktu:'',
-      keperluan:'Praktikum Internet of Things sesuai jadwal kelas 25B.'},
-  v2:{id:'P-2026-25A-002',pengaju:'Ketua Kelas 24A (contoh)',kelas:'24A',email:'kelas24a@mhs.uin-antasari.ac.id',matkul:'Mikrokontroler',periode:'24–26 Nov 2026',
-      alat:[['Arduino Uno R3',4],['Breadboard 830 titik',4]],ringkas:'Arduino Uno R3 × 4 / Breadboard 830 titik × 4',kirim:'20 Nov 2026, 08.30',validasi:'menunggu',status:'menunggu_validasi',alasan:'',waktu:'',
-      keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 24A.'},
-  c1:{id:'P-2026-25A-001',pengaju:'Ketua Kelas 25A (contoh)',kelas:'25A',email:'kelas25a@mhs.uin-antasari.ac.id',matkul:'Mikrokontroler',periode:'19–20 Nov 2026',
-      alat:[['Arduino Uno R3',2]],ringkas:'Arduino Uno R3 × 2',kirim:'18 Nov 2026, 08.00',validasi:'valid',status:'menunggu',alasan:'',waktu:'18 Nov 2026, 09.00',
-      keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 25A.'},
-  c2:{id:'P-2026-25A-002',pengaju:'Ketua Kelas 25A (contoh)',kelas:'25A',email:'kelas25a@mhs.uin-antasari.ac.id',matkul:'Mikrokontroler',periode:'17–19 Nov 2026',
-      alat:[['Arduino Uno R3',1]],ringkas:'Arduino Uno R3 × 1',kirim:'16 Nov 2026, 08.00',validasi:'valid',status:'disetujui',alasan:'',waktu:'16 Nov 2026, 09.00',
-      keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 25A.'},
-  c3:{id:'P-2026-25A-003',pengaju:'Ketua Kelas 25C (contoh)',kelas:'25C',email:'kelas25c@mhs.uin-antasari.ac.id',matkul:'Internet of Things',periode:'18–19 Nov 2026',
-      alat:[['Kabel jumper',5]],ringkas:'Kabel jumper × 5',kirim:'17 Nov 2026, 08.00',validasi:'tidak',status:'ditolak',alasan:'Praktikum IoT diganti kuliah daring pada tanggal tersebut.',waktu:'17 Nov 2026, 10.00',
-      keperluan:'Praktikum Internet of Things sesuai jadwal kelas 25C.'},
-  c4:{id:'P-2026-26A-010',pengaju:'Ketua Kelas 26A (contoh)',kelas:'26A',email:'kelas26a@mhs.uin-antasari.ac.id',matkul:'Mikrokontroler',periode:'20–23 Nov 2026',
-      alat:[['Breadboard 830 titik',3]],ringkas:'Breadboard 830 titik × 3',kirim:'19 Nov 2026, 08.00',validasi:'belum',status:'dibatalkan',alasan:'',waktu:'—',
-      keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 26A.'}
+  v1:mkR('011','25B','Internet of Things','8–10 Des 2026','2026-12-08','2026-12-10',[['Kabel jumper',10]],'26 Nov 2026, 08.00','menunggu','menunggu_validasi','',{dosenName:D2x}),
+  v2:mkR('012','24A','Mikrokontroler','9–11 Des 2026','2026-12-09','2026-12-11',[['Arduino Uno R3',4],['Breadboard 830 titik',4]],'26 Nov 2026, 08.30','menunggu','menunggu_validasi',''),
+  c1:mkR('001','25A','Mikrokontroler','30 Nov–2 Des 2026','2026-11-30','2026-12-02',[['Arduino Uno R3',2]],'26 Nov 2026, 08.00','valid','menunggu','27 Nov 2026, 08.15'),
+  c2:mkR('002','25A','Mikrokontroler','3–4 Des 2026','2026-12-03','2026-12-04',[['Arduino Uno R3',1]],'26 Nov 2026, 09.00','valid','disetujui','27 Nov 2026, 09.30'),
+  c3:mkR('003','25C','Internet of Things','25–26 Nov 2026','2026-11-25','2026-11-26',[['Kabel jumper',2]],'23 Nov 2026, 08.00','valid','dipinjam','24 Nov 2026, 10.00'),
+  c4:mkR('004','25C','Internet of Things','18–19 Nov 2026','2026-11-18','2026-11-19',[['Kabel jumper',5]],'17 Nov 2026, 08.00','valid','ditolak','17 Nov 2026, 10.00'),
+  c5:mkR('005','25B','Internet of Things','7–9 Des 2026','2026-12-07','2026-12-09',[['Breadboard 830 titik',2]],'25 Nov 2026, 08.00','valid','disetujui','25 Nov 2026, 09.00',{dosenName:D2x}),
+  c6:mkR('006','26A','Internet of Things','26–27 Nov 2026','2026-11-26','2026-11-27',[['Kabel jumper',2]],'24 Nov 2026, 08.00','valid','dipinjam','24 Nov 2026, 09.00'),
+  c7:mkR('007','25A','Mikrokontroler','23–25 Nov 2026','2026-11-23','2026-11-25',[['Arduino Uno R3',1]],'20 Nov 2026, 08.00','valid','dikembalikan','20 Nov 2026, 09.00'),
+  c8:mkR('008','25A','Mikrokontroler','23–25 Nov 2026','2026-11-23','2026-11-25',[['Breadboard 830 titik',1]],'20 Nov 2026, 08.10','valid','ditolak','20 Nov 2026, 09.10'),
+  c9:mkR('009','25A','Mikrokontroler','23–25 Nov 2026','2026-11-23','2026-11-25',[['Kabel jumper',2]],'20 Nov 2026, 08.20','valid','dibatalkan','20 Nov 2026, 09.20'),
+  c10:mkR('010','26A','Mikrokontroler','20–23 Nov 2026','2026-11-20','2026-11-23',[['Breadboard 830 titik',3]],'19 Nov 2026, 08.00','belum','dibatalkan','—')
 };
-var CAT_ORDER = ['c1','c2','c3','c4'];
+var CAT_ORDER = ['c1','c2','c3','c4','c5','c6','c7','c8','c9','c10'];
 var DECIDED = [];                       // kunci v* yang sudah diputuskan, terbaru di depan
-var NOTIF = [{k:'v1',t:'Pengajuan baru P-2026-25A-001 menunggu validasi Anda.',time:'20 November 2026 · 08.00',n:true},
-             {k:'v2',t:'Pengajuan baru P-2026-25A-002 menunggu validasi Anda.',time:'20 November 2026 · 08.30',n:true},
-             {k:'c1',t:'Pengajuan baru P-2026-25A-001 menunggu validasi Anda.',time:'18 November 2026 · 09.00',n:false}];
+var NOTIF = [{k:'v1',d:'Dosen contoh (D-02)',t:'Pengajuan baru P-2026-25B-011 menunggu validasi Anda.',time:'26 November 2026 · 08.00',n:true},
+             {k:'v2',d:'Dosen contoh (D-01)',t:'Pengajuan baru P-2026-24A-012 menunggu validasi Anda.',time:'26 November 2026 · 08.30',n:true},
+             {k:'c1',d:'Dosen contoh (D-01)',t:'Pengajuan baru P-2026-25A-001 menunggu validasi Anda.',time:'26 November 2026 · 08.00',n:false}];
 var FLASH = null;
 
 var KEP = {valid:'✓ Valid',tidak:'× Tidak valid',belum:'− Belum divalidasi'};
-function pending(){ return Object.keys(R).filter(function(k){return k[0]==='v' && R[k].validasi==='menunggu'}); }
-function unreadN(){ return NOTIF.filter(function(n){return n.n}).length; }
+function pending(){ return Object.keys(R).filter(function(k){return k[0]==='v' && R[k].validasi==='menunggu' && mine(k)}); }
+function unreadN(){ return NOTIF.filter(function(n){return n.n && n.d===who()}).length; }
 function syncBell(){ PTI.setBell(unreadN()); }
 function wrapB(fn){ return function(){ syncBell(); return fn.apply(null,arguments); }; }
-function readK(k){ NOTIF.forEach(function(n){ if(n.k===k) n.n=false; }); syncBell(); }
+function readK(k){ NOTIF.forEach(function(n){ if(n.k===k && n.d===who()) n.n=false; }); syncBell(); }
 function keyOfId(id,kelas){ var ks=Object.keys(R).filter(function(k){return R[k].id===id && (!kelas || R[k].kelas===kelas)}); return ks.filter(function(k){return k[0]==='v'})[0] || ks[0]; }
 PTI.on('decided',function(x){
   var k=keyOfId(x.id,x.kelas); if(!k) return;
-  NOTIF.unshift({k:k,t:'Pengajuan '+x.id+(x.status==='disetujui'?' disetujui oleh ':' ditolak oleh ')+x.oleh+'.',time:PTI.nowStr(),n:true});
+  NOTIF.unshift({k:k,d:R[k].dosenName,t:'Pengajuan '+x.id+(x.status==='disetujui'?' disetujui oleh ':' ditolak oleh ')+x.oleh+'.',time:PTI.nowStr(),n:true});
 });
 PTI.on('lab',function(x){
   var k=keyOfId(x.id,x.kelas); if(!k) return;
-  NOTIF.unshift({k:k,t:'Alat untuk Pengajuan '+x.id+(x.status==='dipinjam'?' sudah diambil.':' sudah dikembalikan.'),time:PTI.nowStr(),n:true});
+  NOTIF.unshift({k:k,d:R[k].dosenName,t:'Alat untuk Pengajuan '+x.id+(x.status==='dipinjam'?' sudah diambil.':' sudah dikembalikan.'),time:PTI.nowStr(),n:true});
 });
 PTI.on('cancelled',function(x){
   var k=keyOfId(x.id,x.kelas); if(!k) return; var r=R[k];
   if (r.validasi==='menunggu') r.validasi='belum';
   r.status='dibatalkan';
-  NOTIF.unshift({k:k,t:'Pengajuan '+x.id+' dibatalkan oleh pengaju.',time:x.time,n:true});
+  NOTIF.unshift({k:k,d:r.dosenName,t:'Pengajuan '+x.id+' dibatalkan oleh pengaju.',time:x.time,n:true});
 });
 PTI.on('submitted',function(x){
   var k='v'+x.id; if (R[k]) return;
   R[k]={id:x.id,pengaju:x.pengaju,kelas:x.kelas,email:x.email,matkul:x.matkul,periode:PTI.perText(x.start,x.end),start:x.start,end:x.end,dosenName:x.dosen,
     alat:x.alat,ringkas:x.alat.map(function(a){return a[0]+' × '+a[1]}).join(' / '),kirim:PTI.shortTime(x.time).replace(' · ',', '),validasi:'menunggu',status:'menunggu_validasi',alasan:'',waktu:'',keperluan:x.keperluan};
-  NOTIF.unshift({k:k,t:'Pengajuan baru '+x.id+' menunggu validasi Anda.',time:x.time,n:true});
+  NOTIF.unshift({k:k,d:x.dosen,t:'Pengajuan baru '+x.id+' menunggu validasi Anda.',time:x.time,n:true});
 });
 
 /* ---------- Daftar validasi ---------- */
@@ -70,14 +79,14 @@ function daftar(){
       '<div><a class="btn btn-ghost" href="'+H('detail/'+k)+'">Buka detail</a></div></div>';
   }).join('') : PTI.empty('Tidak ada Pengajuan yang menunggu validasi.');
   return {menu:'validasi', page:'daftar', html:
-    PTI.pageHead('','Daftar validasi',SUB)+
+    PTI.pageHead('','Daftar validasi',sub())+
     '<div class="card" style="gap:8px;width:384px"><p class="strong">Menunggu validasi</p><p class="h1">'+p.length+'</p><p class="sec cap">Pengajuan yang mencantumkan Anda sebagai dosen pengampu.</p></div>'+
     '<div class="stack"><div class="thead g-dsn"><p>Nomor</p><p>Pengaju (kelas)</p><p>Mata kuliah</p><p>Alat</p><p>Periode</p><p>Dikirim</p><p>Status</p><p>Aksi</p></div><div class="rows">'+rows+'</div></div>'};
 }
 
 /* ---------- Detail ---------- */
 function detail(k){
-  var r = R[k]; if (!r){ PTI.go(H('daftar')); return null; }
+  var r = R[k]; if (!r || !mine(k)){ PTI.go(H('daftar')); return null; }
   readK(k);
   var flash = FLASH && FLASH.k===k ? FLASH.t : null; FLASH = null;
   var menunggu = r.validasi==='menunggu';
@@ -127,8 +136,8 @@ function decide(k,hasil,alasan){
   if (DECIDED.indexOf(k)<0) DECIDED.unshift(k);
   NOTIF.forEach(function(n){ if(n.k===k) n.n=false; });
   syncBell(); FLASH = {k:k,t:hasil==='valid'?'Pengajuan divalidasi':'Pengajuan ditandai tidak valid'};
-  if (hasil==='valid') PTI.emit('validated',{id:r.id,pengaju:r.pengaju,kelas:r.kelas,dosen:r.dosenName||USER.name,matkul:r.matkul,start:r.start,end:r.end,alat:r.alat,keperluan:r.keperluan,time:PTI.nowStr()});
-  else PTI.emit('rejected-dosen',{id:r.id,kelas:r.kelas,dosen:r.dosenName||USER.name,alasan:alasan});
+  if (hasil==='valid') PTI.emit('validated',{id:r.id,pengaju:r.pengaju,kelas:r.kelas,dosen:r.dosenName||who(),matkul:r.matkul,start:r.start,end:r.end,alat:r.alat,keperluan:r.keperluan,time:PTI.nowStr()});
+  else PTI.emit('rejected-dosen',{id:r.id,kelas:r.kelas,dosen:r.dosenName||who(),alasan:alasan});
   PTI.go(H('detail/'+k));
 }
 
@@ -136,7 +145,7 @@ function decide(k,hasil,alasan){
 var CF = {i:0};
 function catatan(){
   return {menu:'catatan', page:'catatan', html:
-    PTI.pageHead('','Catatan validasi',SUB)+
+    PTI.pageHead('','Catatan validasi',sub())+
     '<div class="card"><div class="field" style="width:100%"><span class="lb">Keputusan</span><div class="dd" id="dd-kep" data-options=\'["Semua keputusan","Valid","Tidak valid","Belum divalidasi"]\'></div><span class="help">Valid, Tidak valid, atau Belum divalidasi</span></div></div>'+
     '<div class="stack"><div class="thead g-dcat"><p>Nomor</p><p>Pengaju (kelas)</p><p>Mata kuliah</p><p>Periode</p><p>Keputusan</p><p>Waktu validasi</p><p>Status Pengajuan saat ini</p></div><div class="rows" id="cat-rows"></div></div>'+
     '<p class="sec cap">Hanya catatan Pengajuan yang menyebut Dosen contoh (D-01). Keputusan tidak dapat diubah setelah disimpan.</p>',
@@ -144,7 +153,7 @@ function catatan(){
       PTI.initDD(root); var dd = PTI.dds['dd-kep']; dd.set(CF.i);
       function render(){
         var f = [null,'valid','tidak','belum'][dd.i];
-        var keys = DECIDED.concat(CAT_ORDER).filter(function(k){return !f || R[k].validasi===f});
+        var keys = DECIDED.concat(CAT_ORDER).filter(function(k){return mine(k) && (!f || R[k].validasi===f)});
         $('#cat-rows',root).innerHTML = keys.length ? keys.map(function(k){ var r=R[k];
           return '<div class="trow g-dcat" data-href="'+H('detail/'+k)+'" style="cursor:pointer"><p class="strong">'+esc(r.id)+'</p><p>'+esc(r.pengaju)+'</p><p>'+esc(r.matkul)+'</p><p>'+esc(r.periode)+'</p><p>'+KEP[r.validasi]+'</p><p>'+esc(r.waktu||'—')+'</p><div>'+badge(r.status)+'</div></div>';
         }).join('') : PTI.empty('Tidak ada catatan pada filter ini.');
@@ -155,7 +164,7 @@ function catatan(){
 }
 
 /* ---------- Profil ---------- */
-var PROF = {nama:'Dosen contoh (D-01)'};
+
 function pw(id,label,help){
   return '<div class="field" style="width:260px"><label class="lb" for="'+id+'">'+label+'</label><div class="ctl" id="c-'+id+'"><input id="'+id+'" type="password" autocomplete="new-password"'+((id==='pw0'&&PTI.auth.awal(PTI.user&&PTI.user.email))?' value="'+PTI.auth.awal(PTI.user.email)+'"':'')+'><button type="button" class="eye" data-eye="'+id+'" aria-label="Lihat atau sembunyikan sandi">'+ic('eye')+'</button></div><span class="help" id="h-'+id+'">'+(help||'')+'</span></div>';
 }
@@ -164,12 +173,12 @@ function profil(){
     PTI.pageHead('','Profil','Kelola nama dan kata sandi akun Dosen. Email kampus dan peran tidak dapat diubah.')+
     '<form class="card" id="f-prof" novalidate style="gap:24px"><h2 class="h2">Informasi akun</h2>'+
     '<div style="display:flex;gap:24px"><div class="field" style="flex:1"><label class="lb" for="p-nama">Nama</label><div class="ctl" id="c-p-nama"><input id="p-nama" type="text"></div><span class="help" id="h-p-nama">Nama yang tampil di aplikasi.</span></div>'+
-    '<div class="field" style="flex:1"><label class="lb">Email kampus</label><div class="ctl dis"><input type="text" disabled value="dosen.d01.contoh@uin-antasari.ac.id"></div><span class="help">Email kampus tidak dapat diubah.</span></div></div>'+
+    '<div class="field" style="flex:1"><label class="lb">Email kampus</label><div class="ctl dis"><input type="text" disabled value="'+esc((PTI.user && PTI.user.email) || 'dosen.d01.contoh@uin-antasari.ac.id')+'"></div><span class="help">Email kampus tidak dapat diubah.</span></div></div>'+
     '<div style="display:flex;gap:24px"><div class="field" style="width:276px"><label class="lb">Peran</label><div class="ctl dis"><input type="text" disabled value="Dosen"></div><span class="help">Peran akun tidak dapat diubah.</span></div>'+
     '<div style="flex:1;display:flex;flex-direction:column;gap:16px"><h3 class="h3">Ubah kata sandi</h3><div style="display:flex;gap:16px">'+pw('pw0','Kata sandi lama')+pw('pw1','Kata sandi baru')+pw('pw2','Konfirmasi kata sandi')+'</div></div></div>'+
     '<div class="actions" style="justify-content:flex-end"><button class="btn btn-primary" style="width:180px" type="submit">Simpan</button></div></form>',
     after:function(root){
-      $('#p-nama',root).value = PROF.nama;
+      $('#p-nama',root).value = dispName();
       function err(id,m,dflt){ $('#c-'+id,root).classList.toggle('err',!!m); var h=$('#h-'+id,root); h.textContent = m||dflt||''; h.classList.toggle('err',!!m); }
       ['p-nama','pw0','pw1','pw2'].forEach(function(id){ $('#'+id,root).addEventListener('input',function(){ err(id,'',id==='p-nama'?'Nama yang tampil di aplikasi.':''); }); });
       $('#f-prof',root).addEventListener('submit',function(e){
@@ -181,7 +190,7 @@ function profil(){
           if(b.length<8){ err('pw1','Minimal 8 karakter'); ok=false; } else if(b===a){ err('pw1','Kata sandi baru harus berbeda dari yang lama'); ok=false; }
           if(c!==b){ err('pw2','Konfirmasi tidak sama'); ok=false; } }
         if(!ok) return;
-        PROF.nama = nama; USER.name = nama; PTI.roles.dosen.user.name = nama;
+        PROFS[who()] = nama;
         $('.chip .who span:first-child').textContent = nama;
 
         if(b){ PTI.auth.ganti(PTI.user.email,b); $('#pw0',root).value=$('#pw1',root).value=$('#pw2',root).value=''; PTI.notice('Kata sandi berhasil diubah','ok'); }
@@ -194,14 +203,14 @@ function profil(){
 function notifikasi(){
   return {menu:'', page:'notifikasi', html:
     '<h1 class="h1">Notifikasi</h1><p class="sec">Hanya Pengajuan baru yang menyebut nama Anda.</p>'+
-    NOTIF.map(function(n,i){
+    NOTIF.map(function(n,i){ if (n.d!==who()) return '';
       return '<div class="card notif" style="gap:8px">'+(n.n?'<p class="new">Baru</p>':'')+'<p class="strong">'+esc(n.t)+'</p><p class="cap sec">'+esc(n.time)+(n.n?'':' · Sudah dibaca')+'</p><button class="btn btn-ghost btn-lg" style="width:140px" data-n="'+i+'">Buka detail</button></div>';
     }).join(''),
     after:function(root){ $$('[data-n]',root).forEach(function(b){ b.addEventListener('click',function(){ var n=NOTIF[+b.dataset.n]; n.n=false; syncBell(); PTI.go(H('detail/'+n.k)); }); }); }};
 }
 
 PTI.register('dosen',{
-  label:'Dosen', user:USER, layout:'left', bell:unreadN(), bellRoute:'notifikasi', home:'daftar', chipRoute:'profil',
+  label:'Dosen', user:USER, userFn:userFn, layout:'left', bell:unreadN(), bellRoute:'notifikasi', home:'daftar', chipRoute:'profil',
   menu:[{key:'validasi',label:'Validasi',route:'daftar'},{key:'catatan',label:'Catatan',route:'catatan'}],
   routes:{daftar:wrapB(daftar), detail:wrapB(detail), catatan:wrapB(catatan), profil:wrapB(profil), notifikasi:wrapB(notifikasi)}
 });

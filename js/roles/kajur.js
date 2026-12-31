@@ -19,37 +19,40 @@ var ALAT = [
   {id:'ALT-003',foto:'assets/kabel-jumper.png',nama:'Kabel jumper',kat:'Aksesori',spek:'Male–male · 20 cm',lok:'Lab Teknologi Kota Cerdas',th:2025,stok:50,rusak:0,status:'Aktif'}
 ];
 
-function baseSubs(over){
-  var s = {
-    '001': {id:'P-2026-25A-001', pengaju:'Ketua Kelas 25A (contoh)', kelas:'25A', dosen:'Dosen contoh (D-01)', matkul:'Mikrokontroler',
-            pinjam:'Senin, 30 Nov 2026', kembali:'Rabu, 2 Des 2026', keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 25A',
-            validasi:'Divalidasi oleh Dosen contoh (D-01), 27 Nov 2026, 08.15', ringkas:'Arduino Uno R3 x 2, +1 alat',
-            alat:[{n:'Arduino Uno R3',q:2,a:'24 tersedia dari 30'},{n:'Breadboard 830 titik',q:1,a:'32 tersedia dari 40'}], status:'menunggu', alasan:''},
-    '002': {id:'P-2026-25A-002', pengaju:'Ketua Kelas 25A (contoh)', kelas:'25A', dosen:'Dosen contoh (D-01)', matkul:'Mikrokontroler',
-            pinjam:'Kamis, 3 Des 2026', kembali:'Jumat, 4 Des 2026', keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 25A',
-            validasi:'Divalidasi oleh Dosen contoh (D-01), 27 Nov 2026, 09.30', ringkas:'Arduino Uno R3 x 1',
-            alat:[{n:'Arduino Uno R3',q:1,a:'24 tersedia dari 30'}], status:'disetujui', alasan:''},
-    '003': {id:'P-2026-25A-003', pengaju:'Ketua Kelas 25A (contoh)', kelas:'25A', dosen:'Dosen contoh (D-01)', matkul:'Mikrokontroler',
-            pinjam:'Rabu, 25 Nov 2026', kembali:'Kamis, 26 Nov 2026', keperluan:'Praktikum Mikrokontroler sesuai jadwal kelas 25A',
-            validasi:'Divalidasi oleh Dosen contoh (D-01), 24 Nov 2026, 10.00', ringkas:'Kabel jumper x 2',
-            alat:[{n:'Kabel jumper',q:2,a:'Sedang dipinjam'}], status:'dipinjam', alasan:'', telat:'1 hari terlambat · Belum kembali', telatHari:1, jatuhTempo:'Kamis, 26 Nov 2026'}
+function baseSubs(){
+  var D1='Dosen contoh (D-01)', D2='Dosen contoh (D-02)', KJ='Kajur contoh, Kajur', LB='Laboran contoh, Laboran';
+  var AV = {'Arduino Uno R3':'28 tersedia dari 30','Breadboard 830 titik':'39 tersedia dari 40','Kabel jumper':'46 tersedia dari 50'};
+  function mk(id,kelas,dosen,matkul,pinjam,kembali,valid,alat,status,extra){
+    var o = {id:'P-2026-'+kelas+'-'+id, pengaju:'Ketua Kelas '+kelas+' (contoh)', kelas:kelas, dosen:dosen, matkul:matkul, pinjam:pinjam, kembali:kembali,
+      keperluan:'Praktikum '+matkul+' sesuai jadwal kelas '+kelas, validasi:'Divalidasi oleh '+dosen+', '+valid,
+      ringkas:alat.map(function(a){return a[0]+' x '+a[1]}).join(', '),
+      alat:alat.map(function(a){ return {n:a[0],q:a[1],a:(status==='dipinjam' ? 'Sedang dipinjam' : AV[a[0]])}; }), status:status, alasan:'', oleh:''};
+    for (var f in extra) o[f]=extra[f]; return o;
+  }
+  return {
+    '001': mk('001','25A',D1,'Mikrokontroler','Senin, 30 Nov 2026','Rabu, 2 Des 2026','27 Nov 2026, 08.15',[['Arduino Uno R3',2]],'menunggu'),
+    '002': mk('002','25A',D1,'Mikrokontroler','Kamis, 3 Des 2026','Jumat, 4 Des 2026','27 Nov 2026, 09.30',[['Arduino Uno R3',1]],'disetujui',{oleh:KJ}),
+    '003': mk('003','25C',D1,'Internet of Things','Rabu, 25 Nov 2026','Kamis, 26 Nov 2026','24 Nov 2026, 10.00',[['Kabel jumper',2]],'dipinjam',{oleh:KJ,telat:'1 hari terlambat · Belum kembali',telatHari:1,jatuhTempo:'Kamis, 26 Nov 2026'}),
+    '004': mk('004','25C',D1,'Internet of Things','Rabu, 18 Nov 2026','Kamis, 19 Nov 2026','17 Nov 2026, 10.00',[['Kabel jumper',5]],'ditolak',{alasan:'Tanggal penggunaan belum sesuai jadwal praktikum.'}),
+    '005': mk('005','25B',D2,'Internet of Things','Senin, 7 Des 2026','Rabu, 9 Des 2026','25 Nov 2026, 09.00',[['Breadboard 830 titik',2]],'disetujui',{oleh:KJ}),
+    '006': mk('006','26A',D1,'Internet of Things','Kamis, 26 Nov 2026','Jumat, 27 Nov 2026','24 Nov 2026, 09.00',[['Kabel jumper',2]],'dipinjam',{oleh:LB}),
+    '007': mk('007','25A',D1,'Mikrokontroler','Senin, 23 Nov 2026','Rabu, 25 Nov 2026','20 Nov 2026, 09.00',[['Arduino Uno R3',1]],'dikembalikan',{oleh:KJ}),
+    '008': mk('008','25A',D1,'Mikrokontroler','Senin, 23 Nov 2026','Rabu, 25 Nov 2026','20 Nov 2026, 09.10',[['Breadboard 830 titik',1]],'ditolak',{alasan:'Praktikum tidak terjadwal. Pilih jadwal lain.'}),
+    '009': mk('009','25A',D1,'Mikrokontroler','Senin, 23 Nov 2026','Rabu, 25 Nov 2026','20 Nov 2026, 09.20',[['Kabel jumper',2]],'dibatalkan')
   };
-  Object.keys(over||{}).forEach(function(k){ Object.keys(over[k]).forEach(function(f){ s[k][f] = over[k][f]; }); });
-  return s;
 }
 
 function make(K, cfg){
-  var S = {subs: baseSubs(cfg.over), order:['001','002'], flash:null, inv:{q:'',kat:0,stat:0,page:1}, lap:{dari:DEF_DARI,sampai:DEF_SAMPAI,stat:0,kelas:0,page:1},
+  var S = {subs: baseSubs(), order:['001','002'], flash:null, inv:{q:'',kat:0,stat:0,page:1}, lap:{dari:DEF_DARI,sampai:DEF_SAMPAI,stat:0,kelas:0,page:1},
     notif:[
-      {k:'001',t:'Pengajuan P-2026-25A-001 menunggu persetujuan Anda.',time:'20 November 2026 · 08.00',n:true},
-      {k:'002',t:'Pengajuan P-2026-25A-002 telah disetujui.',time:'20 November 2026 · 08.30',n:true},
-      {k:'003',t:'Pengajuan P-2026-25A-003 sedang dipinjam.',time:'18 November 2026 · 09.00',n:false}]};
+      {k:'001',t:'Pengajuan P-2026-25A-001 menunggu persetujuan Anda.',time:'27 November 2026 · 08.15',n:true},
+      {k:'002',t:'Pengajuan P-2026-25A-002 telah disetujui.',time:'27 November 2026 · 09.30',n:true},
+      {k:'003',t:'Pengajuan P-2026-25C-003 sedang dipinjam.',time:'24 November 2026 · 10.00',n:false}]};
   /* Catatan Pengajuan: baris dengan "sub" dibaca dari data Pengajuan, selebihnya riwayat tetap */
   var CAT = [
-    {kelas:'25C',dosen:'Dosen contoh (D-01)',matkul:'Internet of Things',t1:'Rabu, 18 Nov 2026',t2:'Kamis, 19 Nov 2026',status:'ditolak',ajuan:'2026-11-16'},
-    {kelas:'25B',dosen:'Dosen contoh (D-02)',matkul:'Internet of Things',t1:'Senin, 7 Des 2026',t2:'Rabu, 9 Des 2026',status:'disetujui',ajuan:'2026-11-20'},
-    {kelas:'26A',dosen:'Dosen contoh (D-01)',matkul:'Internet of Things',t1:'Kamis, 26 Nov 2026',t2:'Jumat, 27 Nov 2026',status:'dipinjam',ajuan:'2026-11-23'},
-    {sub:'001',ajuan:'2026-11-20'},{sub:'002',ajuan:'2026-11-24'},{sub:'003',ajuan:'2026-11-18'}
+    {kelas:'26A',dosen:'Dosen contoh (D-01)',matkul:'Mikrokontroler',t1:'Jumat, 20 Nov 2026',t2:'Senin, 23 Nov 2026',status:'dibatalkan',ajuan:'2026-11-19'},
+    {sub:'001',ajuan:'2026-11-26'},{sub:'002',ajuan:'2026-11-26'},{sub:'003',ajuan:'2026-11-23'},{sub:'004',ajuan:'2026-11-17'},
+    {sub:'005',ajuan:'2026-11-25'},{sub:'006',ajuan:'2026-11-24'},{sub:'007',ajuan:'2026-11-20'},{sub:'008',ajuan:'2026-11-20'},{sub:'009',ajuan:'2026-11-20'}
   ];
   function keyById(id){ return Object.keys(S.subs).filter(function(k){return S.subs[k].id===id})[0]; }
   function unread(){ return S.notif.filter(function(n){return n.n}).length; }
@@ -286,12 +289,6 @@ make('kajur',{
 });
 make('sekjur',{
   label:'Sekjur', user:{ini:'SC',name:'Sekjur contoh',role:'Sekjur'},
-  sample:'Tanggal penggunaan belum sesuai jadwal praktikum. Perbaiki tanggal Pengajuan.', errMsg:'Lengkapi isian ini sebelum melanjutkan.',
-  over:{
-    '001':{keperluan:'Praktikum mikrokontroler'},
-    '002':{pinjam:'Senin, 30 Nov 2026', kembali:'Rabu, 2 Des 2026', ringkas:'Arduino Uno R3 x 2, +2 alat', keperluan:'Praktikum mikrokontroler'},
-    '003':{pengaju:'Ketua Kelas 25C (contoh)', kelas:'25C', ringkas:'Arduino Uno R3 x 1 dan Kabel jumper x 2', keperluan:'Praktikum mikrokontroler',
-           alat:[{n:'Arduino Uno R3',q:1,a:'Sedang dipinjam'},{n:'Kabel jumper',q:2,a:'Sedang dipinjam'}]}
-  }
+  sample:'Tanggal penggunaan belum sesuai jadwal praktikum. Perbaiki tanggal Pengajuan.', errMsg:'Lengkapi isian ini sebelum melanjutkan.'
 });
 })();

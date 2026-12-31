@@ -35,3 +35,10 @@ Sandi yang diganti tersimpan di localStorage browser (kunci pintar-ti-sandi), ja
 Kalender: tanggal peminjaman (form Mahasiswa) hanya bisa hari ini dan ke depan; kalender laporan/riwayat (Kajur, Sekjur, Laboran, Admin) hanya sampai hari ini. Tanggal "hari ini" diambil dari jam komputer.
 
 Notifikasi: waktu ditulis dengan nama bulan lengkap (contoh: 22 Desember 2026 · 14.16) di semua peran. Pembatalan Pengajuan oleh Mahasiswa kini diteruskan sebagai notifikasi ke Dosen, Kajur, Sekjur, dan Laboran. Data antar peran hidup dalam satu tab browser; beda tab tidak saling terhubung.
+
+## Data contoh (satu cerita untuk semua peran)
+P-2026-25A-001 menunggu persetujuan · 25A-002 disetujui · 25C-003 dipinjam dan terlambat 1 hari · 25C-004 ditolak · 25B-005 disetujui · 26A-006 dipinjam · 25A-007 dikembalikan · 25A-008 ditolak · 25A-009 dibatalkan · 26A-010 dibatalkan · 25B-011 dan 24A-012 menunggu validasi Dosen. Pengajuan baru bernomor 013 dan seterusnya. Acuan "hari ini" data contoh: 27 November 2026. Stok: Arduino 30 (rusak 2), Breadboard 40 (rusak 1), Kabel jumper 50.
+
+Kotak masuk Dosen dipisah per akun: Pengajuan yang dipilih Mahasiswa ke Dosen 01 hanya muncul di daftar dan notifikasi Dosen 01 (begitu pula Dosen 02). Nama tampilan dan profil juga per akun.
+
+Kelas yang tersedia: 24A, 24B, 25A, 25B, 25C, 26A, 26B, 26C (akun contoh: kelas<kode>@mhs.uin-antasari.ac.id).

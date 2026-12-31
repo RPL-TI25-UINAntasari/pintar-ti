@@ -205,6 +205,7 @@ PTI.dateField = function(id,value){
   box.addEventListener('click',function(){ try{ inp.showPicker && inp.showPicker(); }catch(_){} });
   return {box:box,inp:inp,lbl:lbl};
 };
+PTI.seq = 13;   // nomor Pengajuan berikutnya (data contoh memakai 001-012)
 PTI.todayIso = function(){ var d=new Date(), p=function(n){return ('0'+n).slice(-2)}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
 PTI.nextDay = function(iso){ var d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+1); var p=function(n){return ('0'+n).slice(-2)}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
 PTI.limitDate = function(f,min,max){ if(min) f.inp.min=min; if(max) f.inp.max=max; return f; };
@@ -222,9 +223,9 @@ PTI.pager = function(el,total,page,cb,noun){
   var N = PTI.PAGE, pages = Math.max(1,Math.ceil(total/N));
   var from = total ? (page-1)*N+1 : 0, to = Math.min(total,page*N);
   var h = '<p class="info">'+(total ? 'Menampilkan '+from+'–'+to+' dari '+total+' '+(noun||'data') : 'Menampilkan 0 dari 0 '+(noun||'data'))+'</p>';
-  h += '<button class="btn nav '+(page>1?'btn-out':'')+'" '+(page>1?'':'disabled')+' data-pg="'+(page-1)+'">Sebelumnya</button>';
+  h += '<div class="pgs"><button class="btn nav '+(page>1?'btn-out':'')+'" '+(page>1?'':'disabled')+' data-pg="'+(page-1)+'">Sebelumnya</button>';
   for (var i=1;i<=pages;i++) h += '<button class="btn pg '+(i===page?'btn-primary':'btn-out')+'" data-pg="'+i+'" aria-label="Halaman '+i+'"'+(i===page?' aria-current="page"':'')+'>'+i+'</button>';
-  h += '<button class="btn nav '+(page<pages?'btn-out':'')+'" '+(page<pages?'':'disabled')+' data-pg="'+(page+1)+'">Berikutnya</button>';
+  h += '<button class="btn nav '+(page<pages?'btn-out':'')+'" '+(page<pages?'':'disabled')+' data-pg="'+(page+1)+'">Berikutnya</button></div>';
   el.innerHTML = h;
   el.onclick = function(e){ var b=e.target.closest('[data-pg]'); if(!b||b.disabled) return; cb(+b.dataset.pg); };
 };

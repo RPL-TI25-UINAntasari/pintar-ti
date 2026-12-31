@@ -5,7 +5,7 @@ var $ = PTI.$, $$ = PTI.$$, esc = PTI.esc, ic = PTI.ic;
 var USER = {ini:'AT', name:'Admin Tim (contoh)', role:'Admin'};
 var H = function(r){return '#admin/'+r};
 var ROLES = ['Mahasiswa','Dosen','Kajur','Sekjur','Laboran','Admin'];
-var KELAS = ['24A','24B','25A','25B','25C','26A','26B'];
+var KELAS = ['24A','24B','25A','25B','25C','26A','26B','26C'];
 var ACC = [
  {n:'Ketua Kelas 25A (contoh)',e:'kelas25a@mhs.uin-antasari.ac.id',r:'Mahasiswa',k:'25A',a:true},
  {n:'Ketua Kelas 25B (contoh)',e:'kelas25b@mhs.uin-antasari.ac.id',r:'Mahasiswa',k:'25B',a:true},
@@ -14,6 +14,7 @@ var ACC = [
  {n:'Ketua Kelas 24B (contoh)',e:'kelas24b@mhs.uin-antasari.ac.id',r:'Mahasiswa',k:'24B',a:true},
  {n:'Ketua Kelas 26A (contoh)',e:'kelas26a@mhs.uin-antasari.ac.id',r:'Mahasiswa',k:'26A',a:true},
  {n:'Ketua Kelas 26B (contoh)',e:'kelas26b@mhs.uin-antasari.ac.id',r:'Mahasiswa',k:'26B',a:true},
+ {n:'Ketua Kelas 26C (contoh)',e:'kelas26c@mhs.uin-antasari.ac.id',r:'Mahasiswa',k:'26C',a:true},
  {n:'Dosen contoh (D-01)',e:'dosen.d01.contoh@uin-antasari.ac.id',r:'Dosen',k:'',a:true},
  {n:'Dosen contoh (D-02)',e:'dosen.d02.contoh@uin-antasari.ac.id',r:'Dosen',k:'',a:true},
  {n:'Kajur contoh',e:'kajur.contoh@uin-antasari.ac.id',r:'Kajur',k:'',a:true},
@@ -32,7 +33,7 @@ var LOG = [
 var JENIS = ['Semua jenis aksi','Pengajuan','Validasi','Persetujuan','Pengambilan','Pengembalian','Ubah akun','Reset kata sandi','Nonaktifkan akun'];
 var AF = {q:'',peran:0,kelas:0,page:1}, LF = {q:'',peran:0,jenis:0,dari:'',sampai:'',page:1};
 var TODAY_ISO='2026-11-20', TODAY_T='20 Nov 2026, 11.00';
-function addLog(j,m){ LOG.unshift({d:TODAY_ISO,t:TODAY_T,u:USER.name,r:'Admin',j:j,m:m}); }
+function addLog(j,m){ LOG.unshift({d:PTI.todayIso(),t:PTI.shortTime(PTI.nowStr()).replace(' · ',', '),u:USER.name,r:'Admin',j:j,m:m}); }
 var opt = function(a){ return esc(JSON.stringify(a)); };
 
 /* ---------- Daftar akun ---------- */
